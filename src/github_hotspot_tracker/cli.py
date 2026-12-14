@@ -17,16 +17,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-stars", type=int, default=50)
     parser.add_argument("--language", default="")
     parser.add_argument("--topic", default="")
-    parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument("--limit", type=int, default=20,
+                        help="max repos to return, 1-100 (default 20)")
+    parser.add_argument("--sort", choices=["stars", "forks", "updated"],
+                        default="stars",
+                        help="rank by stars, forks or recent update")
     parser.add_argument("--format", choices=["markdown", "json", "csv"],
                         default="markdown")
     parser.add_argument("--output", default="",
                         help="write to this file instead of stdout")
     args = parser.parse_args(argv)
 
-    query = build_query(days=args.days, min_stars=args.min_stars,
-                        language=args.language, topic=args.topic)
-    repos = fetch_repos(query, limit=args.limit)
+    try:
+        query = build_query(days=args.days, min_stars=args.min_stars,
+                            language=args.language, topic=args.topic)
+        repos = fetch_repos(query, limit=args.limit, sort=args.sort)
+    except ValueError as exc:
+        parser.error(str(exc))
     render = {"json": render_json, "csv": render_csv}.get(
         args.format, render_markdown)
     text = render(repos)

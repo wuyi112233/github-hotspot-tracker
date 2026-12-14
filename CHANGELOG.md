@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2026-12-15
+- Add `--sort stars|forks|updated` ranking.
+- Validate inputs: `--days >= 1`, `--min-stars >= 0`, `--limit` within the
+  GitHub API cap of 1-100; invalid values now print a clear error instead
+  of a traceback or a nonsensical future-dated query.
+
 ## 0.2.0 — 2026-12-15
 - Add CSV output (`--format csv`) for spreadsheet workflows, with proper
   quoting of descriptions containing commas or pipes.

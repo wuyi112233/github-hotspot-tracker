@@ -33,6 +33,10 @@ class Repo:
 def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 topic: str = "", today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
+    if days < 1:
+        raise ValueError("days must be >= 1")
+    if min_stars < 0:
+        raise ValueError("min_stars must be >= 0")
     today = today or date.today()
     since = today - timedelta(days=days)
     parts = [f"created:>{since.isoformat()}", f"stars:>={min_stars}"]
@@ -59,9 +63,17 @@ def parse_repos(payload: dict) -> list[Repo]:
     return repos
 
 
-def fetch_repos(query: str, limit: int = 20, token: str = "") -> list[Repo]:
+SORT_FIELDS = ("stars", "forks", "updated")
+
+
+def fetch_repos(query: str, limit: int = 20, token: str = "",
+                sort: str = "stars") -> list[Repo]:
+    if sort not in SORT_FIELDS:
+        raise ValueError(f"sort must be one of {SORT_FIELDS}, got {sort!r}")
+    if not 1 <= limit <= 100:
+        raise ValueError("limit must be between 1 and 100 (GitHub API cap)")
     params = urllib.parse.urlencode(
-        {"q": query, "sort": "stars", "order": "desc", "per_page": limit})
+        {"q": query, "sort": sort, "order": "desc", "per_page": limit})
     request = urllib.request.Request(
         f"{API_URL}?{params}",
         headers={"Accept": "application/vnd.github+json",

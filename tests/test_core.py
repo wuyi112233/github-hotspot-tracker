@@ -7,7 +7,7 @@ from datetime import date
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from github_hotspot_tracker.core import (  # noqa: E402
-    build_query, parse_repos, render_csv, render_json, render_markdown)
+    build_query, fetch_repos, parse_repos, render_csv, render_json, render_markdown)
 
 SAMPLE = {"items": [{
     "full_name": "octo/example", "html_url": "https://github.com/octo/example",
@@ -40,6 +40,18 @@ class TestCore(unittest.TestCase):
         self.assertIn("octo/example", rows[1])
         self.assertIn('"Fast, rising"', rows[1])  # comma fields are quoted
         self.assertIn("ai", rows[1])
+
+    def test_validation(self):
+        with self.assertRaises(ValueError):
+            build_query(days=0)
+        with self.assertRaises(ValueError):
+            build_query(min_stars=-1)
+        with self.assertRaises(ValueError):
+            fetch_repos("stars:>=1", limit=0)
+        with self.assertRaises(ValueError):
+            fetch_repos("stars:>=1", limit=101)
+        with self.assertRaises(ValueError):
+            fetch_repos("stars:>=1", sort="bogus")
 
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))

@@ -1,3 +1,3 @@
 """GitHub Hotspot Tracker: find fast-rising open-source repositories."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
