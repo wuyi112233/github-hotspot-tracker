@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .core import build_query, fetch_repos, render_json, render_markdown
+from .core import build_query, fetch_repos, render_csv, render_json, render_markdown
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--language", default="")
     parser.add_argument("--topic", default="")
     parser.add_argument("--limit", type=int, default=20)
-    parser.add_argument("--format", choices=["markdown", "json"],
+    parser.add_argument("--format", choices=["markdown", "json", "csv"],
                         default="markdown")
     parser.add_argument("--output", default="",
                         help="write to this file instead of stdout")
@@ -27,8 +27,9 @@ def main(argv: list[str] | None = None) -> int:
     query = build_query(days=args.days, min_stars=args.min_stars,
                         language=args.language, topic=args.topic)
     repos = fetch_repos(query, limit=args.limit)
-    text = (render_json(repos) if args.format == "json"
-            else render_markdown(repos))
+    render = {"json": render_json, "csv": render_csv}.get(
+        args.format, render_markdown)
+    text = render(repos)
     if args.output:
         with open(args.output, "w", encoding="utf-8") as fh:
             fh.write(text)

@@ -6,6 +6,8 @@ GITHUB_TOKEN environment variable raises the API rate limit.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import urllib.parse
@@ -89,3 +91,16 @@ def render_markdown(repos: list[Repo], title: str = "GitHub Hotspots") -> str:
 def render_json(repos: list[Repo]) -> str:
     return json.dumps([repo.__dict__ for repo in repos],
                       ensure_ascii=False, indent=2) + "\n"
+
+
+def render_csv(repos: list[Repo]) -> str:
+    """Render repos as CSV (RFC 4180 quoting via the csv module)."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["repository", "url", "stars", "forks", "language",
+                     "created", "topics", "description"])
+    for repo in repos:
+        writer.writerow([repo.full_name, repo.html_url, repo.stars,
+                         repo.forks, repo.language, repo.created_at,
+                         ";".join(repo.topics), repo.description])
+    return buf.getvalue()

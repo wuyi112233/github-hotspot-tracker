@@ -1,9 +1,9 @@
 # GitHub Hotspot Tracker / GitHub 热点追踪
 
 Find fast-rising open-source repositories on GitHub and turn them into a
-clean Markdown or JSON brief — useful for a daily/weekly open-source digest.
+clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source digest.
 
-查找 GitHub 上快速走红的开源仓库，生成简洁的 Markdown / JSON 简报，
+查找 GitHub 上快速走红的开源仓库，生成简洁的 Markdown / JSON / CSV 简报，
 适合做每日 / 每周开源热点汇总。
 
 ## Features / 功能
@@ -12,8 +12,8 @@ clean Markdown or JSON brief — useful for a daily/weekly open-source digest.
   （使用 GitHub 公开搜索接口，无需账号）
 - Filter by creation window, minimum stars, language and topic
   （按创建时间、最低星标、语言、主题过滤）
-- Markdown table or JSON output, to stdout or a file
-  （Markdown 表格或 JSON 输出，可写文件）
+- Markdown table, JSON or CSV output, to stdout or a file
+  （Markdown 表格、JSON 或 CSV 输出，可写文件）
 - Standard library only, Python ≥ 3.10 （仅标准库）
 - Optional `GITHUB_TOKEN` environment variable raises the rate limit
   （可选环境变量提高接口限额）
@@ -28,6 +28,9 @@ PYTHONPATH=src python3 -m github_hotspot_tracker --days 7 --min-stars 50
 PYTHONPATH=src python3 -m github_hotspot_tracker \
   --days 30 --language Python --topic ai \
   --format json --output hotspots.json
+
+# CSV for spreadsheets
+PYTHONPATH=src python3 -m github_hotspot_tracker --format csv --output hotspots.csv
 ```
 
 Or install it: `pip install .` then run `github-hotspot-tracker`.
