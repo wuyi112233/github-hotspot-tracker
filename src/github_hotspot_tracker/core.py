@@ -1,0 +1,91 @@
+"""Core logic: query the public GitHub Search API and render a brief.
+
+Standard library only. No account or token is required; an optional
+GITHUB_TOKEN environment variable raises the API rate limit.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+API_URL = "https://api.github.com/search/repositories"
+
+
+@dataclass
+class Repo:
+    full_name: str
+    html_url: str
+    description: str
+    stars: int
+    forks: int
+    language: str
+    created_at: str
+    topics: list
+
+
+def build_query(days: int = 7, min_stars: int = 50, language: str = "",
+                topic: str = "", today: date | None = None) -> str:
+    """Build a GitHub search query for recently created, starred repos."""
+    today = today or date.today()
+    since = today - timedelta(days=days)
+    parts = [f"created:>{since.isoformat()}", f"stars:>={min_stars}"]
+    if language:
+        parts.append(f"language:{language}")
+    if topic:
+        parts.append(f"topic:{topic}")
+    return " ".join(parts)
+
+
+def parse_repos(payload: dict) -> list[Repo]:
+    repos = []
+    for item in payload.get("items", []):
+        repos.append(Repo(
+            full_name=item.get("full_name", ""),
+            html_url=item.get("html_url", ""),
+            description=(item.get("description") or "").strip(),
+            stars=int(item.get("stargazers_count") or 0),
+            forks=int(item.get("forks_count") or 0),
+            language=item.get("language") or "-",
+            created_at=(item.get("created_at") or "")[:10],
+            topics=list(item.get("topics") or []),
+        ))
+    return repos
+
+
+def fetch_repos(query: str, limit: int = 20, token: str = "") -> list[Repo]:
+    params = urllib.parse.urlencode(
+        {"q": query, "sort": "stars", "order": "desc", "per_page": limit})
+    request = urllib.request.Request(
+        f"{API_URL}?{params}",
+        headers={"Accept": "application/vnd.github+json",
+                 "User-Agent": "github-hotspot-tracker"})
+    token = token or os.environ.get("GITHUB_TOKEN", "")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return parse_repos(json.load(response))
+
+
+def render_markdown(repos: list[Repo], title: str = "GitHub Hotspots") -> str:
+    lines = [f"# {title}", ""]
+    if not repos:
+        lines.append("_No repositories matched._")
+        return "\n".join(lines) + "\n"
+    lines += ["| Repository | Stars | Forks | Language | Created | Description |",
+              "|---|---:|---:|---|---|---|"]
+    for repo in repos:
+        desc = repo.description.replace("|", "\\|") or "-"
+        lines.append(
+            f"| [{repo.full_name}]({repo.html_url}) | {repo.stars} | "
+            f"{repo.forks} | {repo.language} | {repo.created_at} | {desc} |")
+    return "\n".join(lines) + "\n"
+
+
+def render_json(repos: list[Repo]) -> str:
+    return json.dumps([repo.__dict__ for repo in repos],
+                      ensure_ascii=False, indent=2) + "\n"

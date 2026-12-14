@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "github-hotspot-tracker"
+version = "0.1.0"
+description = "Find fast-rising GitHub repositories and print a Markdown/JSON brief"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[project.scripts]
+github-hotspot-tracker = "github_hotspot_tracker.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

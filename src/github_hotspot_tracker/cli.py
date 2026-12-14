@@ -1,0 +1,41 @@
+"""Command-line interface."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from .core import build_query, fetch_repos, render_json, render_markdown
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="github-hotspot-tracker",
+        description="Find fast-rising GitHub repositories and print a brief.")
+    parser.add_argument("--days", type=int, default=7,
+                        help="only repos created within N days (default 7)")
+    parser.add_argument("--min-stars", type=int, default=50)
+    parser.add_argument("--language", default="")
+    parser.add_argument("--topic", default="")
+    parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument("--format", choices=["markdown", "json"],
+                        default="markdown")
+    parser.add_argument("--output", default="",
+                        help="write to this file instead of stdout")
+    args = parser.parse_args(argv)
+
+    query = build_query(days=args.days, min_stars=args.min_stars,
+                        language=args.language, topic=args.topic)
+    repos = fetch_repos(query, limit=args.limit)
+    text = (render_json(repos) if args.format == "json"
+            else render_markdown(repos))
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
