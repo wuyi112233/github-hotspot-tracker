@@ -18,6 +18,8 @@ clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source dige
 - Standard library only, Python ≥ 3.10 （仅标准库）
 - Optional `GITHUB_TOKEN` environment variable raises the rate limit
   （可选环境变量提高接口限额）
+- Automatic retry with backoff on rate limits (403/429) and 5xx errors,
+  honoring `Retry-After` （限流自动重试退避，友好报错）
 
 ## Usage / 用法
 

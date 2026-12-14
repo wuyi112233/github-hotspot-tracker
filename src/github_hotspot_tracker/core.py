@@ -10,6 +10,8 @@ import csv
 import io
 import json
 import os
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
@@ -81,8 +83,45 @@ def fetch_repos(query: str, limit: int = 20, token: str = "",
     token = token or os.environ.get("GITHUB_TOKEN", "")
     if token:
         request.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return parse_repos(json.load(response))
+    return parse_repos(_get_json(request))
+
+
+class HotspotError(RuntimeError):
+    """Raised when the GitHub API cannot be reached or rejects the query."""
+
+
+def _get_json(request, retries: int = 3, sleep=time.sleep) -> dict:
+    """GET JSON with backoff on rate limits (403/429) and 5xx errors.
+
+    Honors the Retry-After header when GitHub sends one; otherwise waits
+    2s, 4s, 8s... Non-retryable errors raise HotspotError with a hint.
+    """
+    delay = 2.0
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (403, 429) and attempt < retries:
+                wait = exc.headers.get("Retry-After") if exc.headers else None
+                sleep(float(wait) if wait and wait.isdigit() else delay)
+                delay *= 2
+                continue
+            if exc.code >= 500 and attempt < retries:
+                sleep(delay)
+                delay *= 2
+                continue
+            hint = (" (rate limited — set GITHUB_TOKEN to raise the limit)"
+                    if exc.code in (403, 429) else "")
+            raise HotspotError(
+                f"GitHub API error {exc.code}: {exc.reason}{hint}") from exc
+        except urllib.error.URLError as exc:
+            if attempt < retries:
+                sleep(delay)
+                delay *= 2
+                continue
+            raise HotspotError(f"network error: {exc.reason}") from exc
+    raise HotspotError("GitHub API request failed after retries")
 
 
 def render_markdown(repos: list[Repo], title: str = "GitHub Hotspots") -> str:

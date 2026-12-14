@@ -2,12 +2,14 @@ import json
 import os
 import sys
 import unittest
+import urllib.error
+from unittest import mock
 from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from github_hotspot_tracker.core import (  # noqa: E402
-    build_query, fetch_repos, parse_repos, render_csv, render_json, render_markdown)
+    HotspotError, _get_json, build_query, fetch_repos, parse_repos, render_csv, render_json, render_markdown)
 
 SAMPLE = {"items": [{
     "full_name": "octo/example", "html_url": "https://github.com/octo/example",
@@ -52,6 +54,30 @@ class TestCore(unittest.TestCase):
             fetch_repos("stars:>=1", limit=101)
         with self.assertRaises(ValueError):
             fetch_repos("stars:>=1", sort="bogus")
+
+    def test_retry_on_rate_limit(self):
+        err = urllib.error.HTTPError(
+            "https://api.github.com", 429, "rate limited",
+            {"Retry-After": "1"}, None)
+        ok = mock.MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"items": []}'
+        # json.load reads from the response object
+        import io as _io
+        ok.__enter__.return_value = _io.BytesIO(b'{"items": []}')
+        waits = []
+        with mock.patch("urllib.request.urlopen",
+                        side_effect=[err, ok]):
+            payload = _get_json(object(), sleep=waits.append)
+        self.assertEqual(payload, {"items": []})
+        self.assertEqual(waits, [1.0])  # honored Retry-After
+
+    def test_gives_up_with_friendly_error(self):
+        err = urllib.error.HTTPError(
+            "https://api.github.com", 403, "forbidden", {}, None)
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            with self.assertRaises(HotspotError) as ctx:
+                _get_json(object(), retries=1, sleep=lambda _: None)
+        self.assertIn("GITHUB_TOKEN", str(ctx.exception))
 
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))

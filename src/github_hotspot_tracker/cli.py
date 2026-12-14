@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .core import build_query, fetch_repos, render_csv, render_json, render_markdown
+from .core import HotspotError, build_query, fetch_repos, render_csv, render_json, render_markdown
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -34,6 +34,9 @@ def main(argv: list[str] | None = None) -> int:
         repos = fetch_repos(query, limit=args.limit, sort=args.sort)
     except ValueError as exc:
         parser.error(str(exc))
+    except HotspotError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     render = {"json": render_json, "csv": render_csv}.get(
         args.format, render_markdown)
     text = render(repos)

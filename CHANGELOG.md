@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-15
+- Retry with exponential backoff on GitHub rate limits (403/429, honoring
+  `Retry-After`), 5xx and transient network errors.
+- Friendly one-line error messages (with a `GITHUB_TOKEN` hint when rate
+  limited) instead of raw tracebacks.
+
 ## 0.3.0 — 2026-12-15
 - Add `--sort stars|forks|updated` ranking.
 - Validate inputs: `--days >= 1`, `--min-stars >= 0`, `--limit` within the
