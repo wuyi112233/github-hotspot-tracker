@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 — 2026-12-15
+- Add `--min-forks` filter (`forks:>=N` in the search query) to surface
+  repos people are already building on, not just starring.
+- Fix: collapse whitespace in repository descriptions so embedded newlines
+  no longer break the Markdown table.
+
 ## 0.4.0 — 2026-12-15
 - Retry with exponential backoff on GitHub rate limits (403/429, honoring
   `Retry-After`), 5xx and transient network errors.

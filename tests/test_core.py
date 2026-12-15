@@ -25,6 +25,20 @@ class TestCore(unittest.TestCase):
         self.assertEqual(
             q, "created:>2026-12-08 stars:>=50 language:Python topic:ai")
 
+    def test_build_query_min_forks(self):
+        q = build_query(days=7, min_stars=50, min_forks=10,
+                        today=date(2026, 12, 15))
+        self.assertEqual(q, "created:>2026-12-08 stars:>=50 forks:>=10")
+        # Default keeps the query unchanged (no forks qualifier)
+        self.assertNotIn("forks:", build_query(today=date(2026, 12, 15)))
+
+    def test_description_whitespace_collapsed(self):
+        payload = {"items": [dict(SAMPLE["items"][0],
+                                  description="line one\nline  two\t end")]}
+        repos = parse_repos(payload)
+        self.assertEqual(repos[0].description, "line one line two end")
+        self.assertEqual(len(render_markdown(repos).strip().splitlines()), 5)  # title, blank, header, separator, 1 row
+
     def test_parse_and_render(self):
         repos = parse_repos(SAMPLE)
         self.assertEqual(repos[0].stars, 123)
@@ -48,6 +62,8 @@ class TestCore(unittest.TestCase):
             build_query(days=0)
         with self.assertRaises(ValueError):
             build_query(min_stars=-1)
+        with self.assertRaises(ValueError):
+            build_query(min_forks=-1)
         with self.assertRaises(ValueError):
             fetch_repos("stars:>=1", limit=0)
         with self.assertRaises(ValueError):

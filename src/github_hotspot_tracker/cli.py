@@ -15,6 +15,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--days", type=int, default=7,
                         help="only repos created within N days (default 7)")
     parser.add_argument("--min-stars", type=int, default=50)
+    parser.add_argument("--min-forks", type=int, default=0,
+                        help="only repos with at least N forks (default 0)")
     parser.add_argument("--language", default="")
     parser.add_argument("--topic", default="")
     parser.add_argument("--limit", type=int, default=20,
@@ -30,7 +32,8 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         query = build_query(days=args.days, min_stars=args.min_stars,
-                            language=args.language, topic=args.topic)
+                            language=args.language, topic=args.topic,
+                            min_forks=args.min_forks)
         repos = fetch_repos(query, limit=args.limit, sort=args.sort)
     except ValueError as exc:
         parser.error(str(exc))

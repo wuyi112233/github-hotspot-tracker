@@ -33,15 +33,20 @@ class Repo:
 
 
 def build_query(days: int = 7, min_stars: int = 50, language: str = "",
-                topic: str = "", today: date | None = None) -> str:
+                topic: str = "", min_forks: int = 0,
+                today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
         raise ValueError("days must be >= 1")
     if min_stars < 0:
         raise ValueError("min_stars must be >= 0")
+    if min_forks < 0:
+        raise ValueError("min_forks must be >= 0")
     today = today or date.today()
     since = today - timedelta(days=days)
     parts = [f"created:>{since.isoformat()}", f"stars:>={min_stars}"]
+    if min_forks:
+        parts.append(f"forks:>={min_forks}")
     if language:
         parts.append(f"language:{language}")
     if topic:
@@ -55,7 +60,8 @@ def parse_repos(payload: dict) -> list[Repo]:
         repos.append(Repo(
             full_name=item.get("full_name", ""),
             html_url=item.get("html_url", ""),
-            description=(item.get("description") or "").strip(),
+            # Collapse whitespace: raw newlines would break the Markdown table
+            description=" ".join((item.get("description") or "").split()),
             stars=int(item.get("stargazers_count") or 0),
             forks=int(item.get("forks_count") or 0),
             language=item.get("language") or "-",
