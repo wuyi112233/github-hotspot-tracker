@@ -19,6 +19,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="only repos with at least N forks (default 0)")
     parser.add_argument("--language", default="")
     parser.add_argument("--topic", default="")
+    parser.add_argument("--keyword", default="",
+                        help="free-text term or phrase to match in name/description")
+    parser.add_argument("--exclude-archived", action="store_true",
+                        help="skip archived repositories")
     parser.add_argument("--limit", type=int, default=20,
                         help="max repos to return, 1-100 (default 20)")
     parser.add_argument("--sort", choices=["stars", "forks", "updated"],
@@ -33,7 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         query = build_query(days=args.days, min_stars=args.min_stars,
                             language=args.language, topic=args.topic,
-                            min_forks=args.min_forks)
+                            min_forks=args.min_forks, keyword=args.keyword,
+                            exclude_archived=args.exclude_archived)
         repos = fetch_repos(query, limit=args.limit, sort=args.sort)
     except ValueError as exc:
         parser.error(str(exc))

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — 2026-12-16
+- Add `--keyword` free-text filter (multi-word phrases are quoted) and
+  `--exclude-archived` (`archived:false`) to skip dead projects.
+- Fix: quote language/topic values containing spaces (e.g.
+  `language:"Jupyter Notebook"`); unquoted, GitHub leaked the second
+  word as a free-text term and returned wrong results.
+
 ## 0.5.0 — 2026-12-15
 - Add `--min-forks` filter (`forks:>=N` in the search query) to surface
   repos people are already building on, not just starring.

@@ -32,8 +32,22 @@ class Repo:
     topics: list
 
 
+def _qualifier(name: str, value: str) -> str:
+    """Render a search qualifier, quoting values GitHub would split.
+
+    Language names such as "Jupyter Notebook" contain spaces; unquoted,
+    GitHub parses the second word as a free-text term and silently
+    returns wrong results. Embedded quotes are stripped.
+    """
+    value = value.strip().replace('"', "")
+    if any(ch.isspace() for ch in value):
+        return f'{name}:"{value}"'
+    return f"{name}:{value}"
+
+
 def build_query(days: int = 7, min_stars: int = 50, language: str = "",
-                topic: str = "", min_forks: int = 0,
+                topic: str = "", min_forks: int = 0, keyword: str = "",
+                exclude_archived: bool = False,
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -47,10 +61,16 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
     parts = [f"created:>{since.isoformat()}", f"stars:>={min_stars}"]
     if min_forks:
         parts.append(f"forks:>={min_forks}")
-    if language:
-        parts.append(f"language:{language}")
-    if topic:
-        parts.append(f"topic:{topic}")
+    if language.strip():
+        parts.append(_qualifier("language", language))
+    if topic.strip():
+        parts.append(_qualifier("topic", topic))
+    if exclude_archived:
+        parts.append("archived:false")
+    keyword = " ".join(keyword.replace('"', " ").split())
+    if keyword:
+        # Quote multi-word phrases so GitHub matches them as a phrase
+        parts.append(f'"{keyword}"' if " " in keyword else keyword)
     return " ".join(parts)
 
 

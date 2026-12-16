@@ -32,6 +32,24 @@ class TestCore(unittest.TestCase):
         # Default keeps the query unchanged (no forks qualifier)
         self.assertNotIn("forks:", build_query(today=date(2026, 12, 15)))
 
+    def test_build_query_keyword_and_archived(self):
+        q = build_query(days=7, min_stars=50, keyword="agent memory",
+                        exclude_archived=True, today=date(2026, 12, 16))
+        self.assertEqual(
+            q, 'created:>2026-12-09 stars:>=50 archived:false "agent memory"')
+        # Single-word keyword stays unquoted; defaults unchanged
+        self.assertTrue(build_query(keyword="llm",
+                                    today=date(2026, 12, 16)).endswith(" llm"))
+        self.assertNotIn("archived:", build_query(today=date(2026, 12, 16)))
+
+    def test_build_query_quotes_spaced_language(self):
+        # "Jupyter Notebook" unquoted would leak "Notebook" as free text
+        q = build_query(language="Jupyter Notebook",
+                        today=date(2026, 12, 16))
+        self.assertIn('language:"Jupyter Notebook"', q)
+        self.assertIn("language:Python",
+                      build_query(language="Python", today=date(2026, 12, 16)))
+
     def test_description_whitespace_collapsed(self):
         payload = {"items": [dict(SAMPLE["items"][0],
                                   description="line one\nline  two\t end")]}
