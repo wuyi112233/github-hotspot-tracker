@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — 2026-12-17
+- Add `--license` filter (GitHub license slug such as `mit` or
+  `apache-2.0`, validated and lowercased) and `--exclude-forks`
+  (`fork:false`) to keep only original projects.
+- Fix: neutralize spreadsheet formula injection in CSV output —
+  description/topic cells starting with `=`, `+`, `-` or `@` are now
+  prefixed with a single quote so Excel/Sheets treat them as text.
+
 ## 0.6.0 — 2026-12-16
 - Add `--keyword` free-text filter (multi-word phrases are quoted) and
   `--exclude-archived` (`archived:false`) to skip dead projects.

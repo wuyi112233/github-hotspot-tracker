@@ -113,6 +113,31 @@ class TestCore(unittest.TestCase):
                 _get_json(object(), retries=1, sleep=lambda _: None)
         self.assertIn("GITHUB_TOKEN", str(ctx.exception))
 
+    def test_build_query_license_and_forks(self):
+        q = build_query(days=14, min_stars=50, license="MIT",
+                        exclude_forks=True, today=date(2026, 12, 17))
+        self.assertEqual(
+            q, "created:>2026-12-03 stars:>=50 license:mit fork:false")
+        # Defaults keep the query unchanged
+        q0 = build_query(today=date(2026, 12, 17))
+        self.assertNotIn("license:", q0)
+        self.assertNotIn("fork:", q0)
+        with self.assertRaises(ValueError):
+            build_query(license="mit license")
+        with self.assertRaises(ValueError):
+            build_query(license='mit" OR stars:>0')
+
+    def test_csv_formula_injection_neutralized(self):
+        repos = parse_repos(SAMPLE)
+        repos[0].description = "=HYPERLINK(\"https://evil.example\")"
+        out = render_csv(repos)
+        self.assertIn("'=HYPERLINK", out)
+        repos[0].description = "  @SUM(1+1)"
+        self.assertIn("'  @SUM", render_csv(repos))
+        repos[0].description = "Normal description"
+        self.assertIn("Normal description", render_csv(repos))
+        self.assertNotIn("'Normal", render_csv(repos))
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 

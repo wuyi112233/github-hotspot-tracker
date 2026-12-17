@@ -11,8 +11,8 @@ clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source dige
 - Queries the public GitHub Search API — no account required
   （使用 GitHub 公开搜索接口，无需账号）
 - Filter by creation window, minimum stars/forks, language, topic,
-  keyword and archived status
-  （按创建时间、最低星标/fork、语言、主题、关键词过滤，可排除已归档仓库）
+  keyword, license, archived and fork status
+  （按创建时间、最低星标/fork、语言、主题、关键词、许可证过滤，可排除已归档仓库与 fork）
 - Rank by `--sort stars|forks|updated` （可按星标 / fork / 最近更新排序）
 - Markdown table, JSON or CSV output, to stdout or a file
   （Markdown 表格、JSON 或 CSV 输出，可写文件）
@@ -42,6 +42,10 @@ PYTHONPATH=src python3 -m github_hotspot_tracker --days 7 --min-forks 10
 # Keyword phrase, skipping archived repos
 PYTHONPATH=src python3 -m github_hotspot_tracker \
   --days 14 --keyword "agent memory" --exclude-archived
+
+# MIT-licensed originals only (no forks)
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 14 --license mit --exclude-forks
 
 # CSV for spreadsheets
 PYTHONPATH=src python3 -m github_hotspot_tracker --format csv --output hotspots.csv

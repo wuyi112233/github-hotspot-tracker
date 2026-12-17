@@ -10,6 +10,7 @@ import csv
 import io
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -47,7 +48,8 @@ def _qualifier(name: str, value: str) -> str:
 
 def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 topic: str = "", min_forks: int = 0, keyword: str = "",
-                exclude_archived: bool = False,
+                exclude_archived: bool = False, license: str = "",
+                exclude_forks: bool = False,
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -56,6 +58,11 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError("min_stars must be >= 0")
     if min_forks < 0:
         raise ValueError("min_forks must be >= 0")
+    license = license.strip().lower()
+    if license and not re.fullmatch(r"[a-z0-9][a-z0-9.+-]*", license):
+        raise ValueError(
+            "license must be a GitHub license slug such as 'mit' or "
+            "'apache-2.0'")
     today = today or date.today()
     since = today - timedelta(days=days)
     parts = [f"created:>{since.isoformat()}", f"stars:>={min_stars}"]
@@ -67,6 +74,10 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(_qualifier("topic", topic))
     if exclude_archived:
         parts.append("archived:false")
+    if license:
+        parts.append(f"license:{license}")
+    if exclude_forks:
+        parts.append("fork:false")
     keyword = " ".join(keyword.replace('"', " ").split())
     if keyword:
         # Quote multi-word phrases so GitHub matches them as a phrase
@@ -170,6 +181,19 @@ def render_json(repos: list[Repo]) -> str:
                       ensure_ascii=False, indent=2) + "\n"
 
 
+def _csv_safe(value: str) -> str:
+    """Neutralize spreadsheet formula injection in text cells.
+
+    Descriptions are attacker-controlled: a cell starting with =, +, -
+    or @ (optionally after whitespace) is evaluated as a formula when
+    the CSV is opened in Excel/Sheets. Prefixing a single quote forces
+    it to be treated as plain text.
+    """
+    if value.lstrip()[:1] in ("=", "+", "-", "@"):
+        return "'" + value
+    return value
+
+
 def render_csv(repos: list[Repo]) -> str:
     """Render repos as CSV (RFC 4180 quoting via the csv module)."""
     buf = io.StringIO()
@@ -177,7 +201,8 @@ def render_csv(repos: list[Repo]) -> str:
     writer.writerow(["repository", "url", "stars", "forks", "language",
                      "created", "topics", "description"])
     for repo in repos:
-        writer.writerow([repo.full_name, repo.html_url, repo.stars,
-                         repo.forks, repo.language, repo.created_at,
-                         ";".join(repo.topics), repo.description])
+        writer.writerow([_csv_safe(repo.full_name), repo.html_url,
+                         repo.stars, repo.forks, _csv_safe(repo.language),
+                         repo.created_at, _csv_safe(";".join(repo.topics)),
+                         _csv_safe(repo.description)])
     return buf.getvalue()
