@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — 2026-12-18
+- Add `--owner` filter (`user:<owner>` in the search query, validated
+  against GitHub username/organization rules) to track one user or
+  organization's new repositories.
+- Fix: an unwritable `--output` path now prints a one-line
+  `error: cannot write ...` message and exits 1 instead of a traceback.
+
 ## 0.7.0 — 2026-12-17
 - Add `--license` filter (GitHub license slug such as `mit` or
   `apache-2.0`, validated and lowercased) and `--exclude-forks`
