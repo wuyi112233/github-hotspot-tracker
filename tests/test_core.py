@@ -138,6 +138,24 @@ class TestCore(unittest.TestCase):
         self.assertIn("Normal description", render_csv(repos))
         self.assertNotIn("'Normal", render_csv(repos))
 
+    def test_build_query_owner(self):
+        q = build_query(days=14, min_stars=50, owner="openai",
+                        today=date(2026, 12, 18))
+        self.assertEqual(q, "created:>2026-12-04 stars:>=50 user:openai")
+        self.assertNotIn("user:", build_query(today=date(2026, 12, 18)))
+        for bad in ("-openai", "openai-", "open ai", 'x" OR stars:>0', "a" * 40):
+            with self.assertRaises(ValueError):
+                build_query(owner=bad)
+
+    def test_cli_output_error_is_friendly(self):
+        from github_hotspot_tracker import cli
+        with mock.patch.object(cli, "fetch_repos", return_value=[]), \
+                mock.patch("sys.stderr") as err:
+            rc = cli.main(["--output", "/no-such-dir-xyz/out.md"])
+        self.assertEqual(rc, 1)
+        self.assertIn("cannot write", "".join(
+            str(c) for c in err.write.call_args_list))
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 
