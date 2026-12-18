@@ -27,6 +27,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="only repos with this license slug, e.g. mit")
     parser.add_argument("--exclude-forks", action="store_true",
                         help="skip forked repositories, originals only")
+    parser.add_argument("--owner", default="",
+                        help="only repos owned by this user or organization")
     parser.add_argument("--limit", type=int, default=20,
                         help="max repos to return, 1-100 (default 20)")
     parser.add_argument("--sort", choices=["stars", "forks", "updated"],
@@ -44,7 +46,8 @@ def main(argv: list[str] | None = None) -> int:
                             min_forks=args.min_forks, keyword=args.keyword,
                             exclude_archived=args.exclude_archived,
                             license=args.license,
-                            exclude_forks=args.exclude_forks)
+                            exclude_forks=args.exclude_forks,
+                            owner=args.owner)
         repos = fetch_repos(query, limit=args.limit, sort=args.sort)
     except ValueError as exc:
         parser.error(str(exc))
@@ -55,8 +58,13 @@ def main(argv: list[str] | None = None) -> int:
         args.format, render_markdown)
     text = render(repos)
     if args.output:
-        with open(args.output, "w", encoding="utf-8") as fh:
-            fh.write(text)
+        try:
+            with open(args.output, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        except OSError as exc:
+            print(f"error: cannot write {args.output}: {exc.strerror or exc}",
+                  file=sys.stderr)
+            return 1
     else:
         sys.stdout.write(text)
     return 0
