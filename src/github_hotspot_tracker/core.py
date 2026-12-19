@@ -50,6 +50,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 topic: str = "", min_forks: int = 0, keyword: str = "",
                 exclude_archived: bool = False, license: str = "",
                 exclude_forks: bool = False, owner: str = "",
+                active_days: int = 0,
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -58,6 +59,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError("min_stars must be >= 0")
     if min_forks < 0:
         raise ValueError("min_forks must be >= 0")
+    if active_days < 0:
+        raise ValueError("active_days must be >= 0")
     owner = owner.strip()
     if owner and not re.fullmatch(
             r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", owner):
@@ -85,10 +88,18 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append("fork:false")
     if owner:
         parts.append(f"user:{owner}")
+    if active_days:
+        pushed_since = today - timedelta(days=active_days)
+        parts.append(f"pushed:>{pushed_since.isoformat()}")
     keyword = " ".join(keyword.replace('"', " ").split())
     if keyword:
-        # Quote multi-word phrases so GitHub matches them as a phrase
-        parts.append(f'"{keyword}"' if " " in keyword else keyword)
+        # Quote phrases, and anything GitHub would parse as syntax instead
+        # of text: "stars:>0" would inject a qualifier, "-foo" would
+        # exclude matches rather than search for the term.
+        if " " in keyword or ":" in keyword or keyword.startswith("-"):
+            parts.append(f'"{keyword}"')
+        else:
+            parts.append(keyword)
     return " ".join(parts)
 
 

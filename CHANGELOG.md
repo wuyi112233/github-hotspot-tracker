@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 — 2026-12-19
+- Add `--active-days` filter (`pushed:>DATE` in the search query) to keep
+  only repositories with a push in the last N days, so fast-rising but
+  already-abandoned projects can be skipped.
+- Fix: a keyword such as `stars:>0` or `-spam` was passed through
+  unquoted and acted as GitHub search syntax (qualifier injection /
+  exclusion) instead of search text; such keywords are now quoted.
+
 ## 0.8.0 — 2026-12-18
 - Add `--owner` filter (`user:<owner>` in the search query, validated
   against GitHub username/organization rules) to track one user or

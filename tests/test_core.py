@@ -156,6 +156,26 @@ class TestCore(unittest.TestCase):
         self.assertIn("cannot write", "".join(
             str(c) for c in err.write.call_args_list))
 
+    def test_build_query_active_days(self):
+        q = build_query(days=30, min_stars=50, active_days=7,
+                        today=date(2026, 12, 19))
+        self.assertEqual(
+            q, "created:>2026-11-19 stars:>=50 pushed:>2026-12-12")
+        self.assertNotIn("pushed:", build_query(today=date(2026, 12, 19)))
+        with self.assertRaises(ValueError):
+            build_query(active_days=-1)
+
+    def test_keyword_cannot_inject_qualifiers(self):
+        # Unquoted, these would act as search syntax, not search text
+        self.assertTrue(build_query(
+            keyword="stars:>0", today=date(2026, 12, 19)
+        ).endswith(' "stars:>0"'))
+        self.assertTrue(build_query(
+            keyword="-spam", today=date(2026, 12, 19)
+        ).endswith(' "-spam"'))
+        self.assertTrue(build_query(
+            keyword="llm", today=date(2026, 12, 19)).endswith(" llm"))
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 
