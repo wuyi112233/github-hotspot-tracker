@@ -36,6 +36,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sort", choices=["stars", "forks", "updated"],
                         default="stars",
                         help="rank by stars, forks or recent update")
+    parser.add_argument("--order", choices=["asc", "desc"], default="desc",
+                        help="ranking direction (default desc; asc surfaces "
+                             "the least-starred repos above the threshold)")
     parser.add_argument("--format", choices=["markdown", "json", "csv"],
                         default="markdown")
     parser.add_argument("--output", default="",
@@ -51,7 +54,8 @@ def main(argv: list[str] | None = None) -> int:
                             exclude_forks=args.exclude_forks,
                             owner=args.owner,
                             active_days=args.active_days)
-        repos = fetch_repos(query, limit=args.limit, sort=args.sort)
+        repos = fetch_repos(query, limit=args.limit, sort=args.sort,
+                            order=args.order)
     except ValueError as exc:
         parser.error(str(exc))
     except HotspotError as exc:

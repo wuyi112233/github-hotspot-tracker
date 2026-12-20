@@ -121,16 +121,20 @@ def parse_repos(payload: dict) -> list[Repo]:
 
 
 SORT_FIELDS = ("stars", "forks", "updated")
+ORDER_FIELDS = ("asc", "desc")
 
 
 def fetch_repos(query: str, limit: int = 20, token: str = "",
-                sort: str = "stars") -> list[Repo]:
+                sort: str = "stars", order: str = "desc") -> list[Repo]:
     if sort not in SORT_FIELDS:
         raise ValueError(f"sort must be one of {SORT_FIELDS}, got {sort!r}")
+    if order not in ORDER_FIELDS:
+        raise ValueError(
+            f"order must be one of {ORDER_FIELDS}, got {order!r}")
     if not 1 <= limit <= 100:
         raise ValueError("limit must be between 1 and 100 (GitHub API cap)")
     params = urllib.parse.urlencode(
-        {"q": query, "sort": sort, "order": "desc", "per_page": limit})
+        {"q": query, "sort": sort, "order": order, "per_page": limit})
     request = urllib.request.Request(
         f"{API_URL}?{params}",
         headers={"Accept": "application/vnd.github+json",
@@ -187,10 +191,14 @@ def render_markdown(repos: list[Repo], title: str = "GitHub Hotspots") -> str:
     lines += ["| Repository | Stars | Forks | Language | Created | Description |",
               "|---|---:|---:|---|---|---|"]
     for repo in repos:
+        # Escape pipes in every cell: an unescaped "|" in the name or
+        # language would split the row into extra table columns.
+        name = repo.full_name.replace("|", "\\|")
+        lang = repo.language.replace("|", "\\|")
         desc = repo.description.replace("|", "\\|") or "-"
         lines.append(
-            f"| [{repo.full_name}]({repo.html_url}) | {repo.stars} | "
-            f"{repo.forks} | {repo.language} | {repo.created_at} | {desc} |")
+            f"| [{name}]({repo.html_url}) | {repo.stars} | "
+            f"{repo.forks} | {lang} | {repo.created_at} | {desc} |")
     return "\n".join(lines) + "\n"
 
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0 — 2026-12-20
+- Add `--order asc|desc` ranking direction (default `desc`); `asc`
+  surfaces the least-starred repositories that still clear the
+  `--min-stars` threshold — the hidden gems a top-N list hides.
+- Fix: escape `|` in the repository name and language cells of the
+  Markdown table too, not just the description; an unescaped pipe
+  split the row into extra columns.
+
 ## 0.9.0 — 2026-12-19
 - Add `--active-days` filter (`pushed:>DATE` in the search query) to keep
   only repositories with a push in the last N days, so fast-rising but

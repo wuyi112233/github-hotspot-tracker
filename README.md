@@ -13,7 +13,8 @@ clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source dige
 - Filter by creation window, minimum stars/forks, language, topic,
   keyword, license, owner, recent push activity, archived and fork status
   （按创建时间、最低星标/fork、语言、主题、关键词、许可证、作者/组织、近期推送过滤，可排除已归档仓库与 fork）
-- Rank by `--sort stars|forks|updated` （可按星标 / fork / 最近更新排序）
+- Rank by `--sort stars|forks|updated` with `--order asc|desc`
+  （可按星标 / fork / 最近更新排序，`asc` 可看刚过门槛的潜力项目）
 - Markdown table, JSON or CSV output, to stdout or a file
   （Markdown 表格、JSON 或 CSV 输出，可写文件）
 - Standard library only, Python ≥ 3.10 （仅标准库）
@@ -54,6 +55,10 @@ PYTHONPATH=src python3 -m github_hotspot_tracker \
 # Created in the last 30 days and still actively pushed to
 PYTHONPATH=src python3 -m github_hotspot_tracker \
   --days 30 --active-days 7
+
+# Hidden gems: least-starred repos that still clear 50 stars
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 7 --min-stars 50 --order asc
 
 # CSV for spreadsheets
 PYTHONPATH=src python3 -m github_hotspot_tracker --format csv --output hotspots.csv

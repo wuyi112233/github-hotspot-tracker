@@ -176,6 +176,34 @@ class TestCore(unittest.TestCase):
         self.assertTrue(build_query(
             keyword="llm", today=date(2026, 12, 19)).endswith(" llm"))
 
+    def test_fetch_order(self):
+        from github_hotspot_tracker import core
+        seen = {}
+
+        def fake_get_json(request):
+            seen["url"] = request.full_url
+            return {"items": []}
+
+        with mock.patch.object(core, "_get_json", fake_get_json):
+            fetch_repos("stars:>=50", order="asc")
+        self.assertIn("order=asc", seen["url"])
+        with mock.patch.object(core, "_get_json", fake_get_json):
+            fetch_repos("stars:>=50")  # default stays desc
+        self.assertIn("order=desc", seen["url"])
+        with self.assertRaises(ValueError):
+            fetch_repos("stars:>=50", order="sideways")
+
+    def test_markdown_escapes_pipes_in_name_and_language(self):
+        repos = parse_repos(SAMPLE)
+        repos[0].full_name = "octo/a|b"
+        repos[0].language = "C|C++"
+        md = render_markdown(repos)
+        self.assertIn("[octo/a\\|b]", md)
+        self.assertIn("C\\|C++", md)
+        # Still exactly 6 columns (7 unescaped pipes) in the data row
+        row = md.strip().splitlines()[-1]
+        self.assertEqual(row.replace("\\|", "").count("|"), 7)
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 
