@@ -9,7 +9,7 @@ from datetime import date
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from github_hotspot_tracker.core import (  # noqa: E402
-    HotspotError, _get_json, build_query, fetch_repos, parse_repos, render_csv, render_json, render_markdown)
+    HotspotError, _get_json, _retry_after_seconds, build_query, fetch_repos, parse_repos, render_csv, render_json, render_markdown)
 
 SAMPLE = {"items": [{
     "full_name": "octo/example", "html_url": "https://github.com/octo/example",
@@ -203,6 +203,58 @@ class TestCore(unittest.TestCase):
         # Still exactly 6 columns (7 unescaped pipes) in the data row
         row = md.strip().splitlines()[-1]
         self.assertEqual(row.replace("\\|", "").count("|"), 7)
+
+    def test_build_query_max_stars(self):
+        q = build_query(days=7, min_stars=50, max_stars=500,
+                        today=date(2026, 12, 21))
+        self.assertEqual(
+            q, "created:>2026-12-14 stars:>=50 stars:<=500")
+        # Default (0) keeps the query unchanged: no upper bound
+        self.assertNotIn("stars:<=", build_query(today=date(2026, 12, 21)))
+        with self.assertRaises(ValueError):
+            build_query(max_stars=-1)
+        with self.assertRaises(ValueError):
+            build_query(min_stars=100, max_stars=50)
+
+    def test_retry_after_fractional_seconds(self):
+        # "0.5" is a valid Retry-After; it used to be ignored (isdigit
+        # check) and the full 2s backoff was waited instead.
+        err = urllib.error.HTTPError(
+            "https://api.github.com", 429, "rate limited",
+            {"Retry-After": "0.5"}, None)
+        ok = mock.MagicMock()
+        import io as _io
+        ok.__enter__.return_value = _io.BytesIO(b'{"items": []}')
+        waits = []
+        with mock.patch("urllib.request.urlopen", side_effect=[err, ok]):
+            payload = _get_json(object(), sleep=waits.append)
+        self.assertEqual(payload, {"items": []})
+        self.assertEqual(waits, [0.5])
+
+    def test_build_query_max_forks(self):
+        q = build_query(days=7, min_stars=50, min_forks=5, max_forks=100,
+                        today=date(2026, 12, 22))
+        self.assertEqual(
+            q, "created:>2026-12-15 stars:>=50 forks:>=5 forks:<=100")
+        self.assertNotIn("forks:<=", build_query(today=date(2026, 12, 22)))
+        with self.assertRaises(ValueError):
+            build_query(max_forks=-1)
+        with self.assertRaises(ValueError):
+            build_query(min_forks=10, max_forks=5)
+
+    def test_retry_after_http_date(self):
+        # HTTP-date form names an absolute retry time; it used to be
+        # ignored in favor of the full backoff.
+        from datetime import datetime, timedelta, timezone
+        import email.utils
+        soon = datetime.now(timezone.utc) + timedelta(seconds=30)
+        wait = _retry_after_seconds(email.utils.format_datetime(soon), 2.0)
+        self.assertTrue(25 < wait <= 30, wait)
+        past = datetime.now(timezone.utc) - timedelta(seconds=30)
+        self.assertEqual(
+            _retry_after_seconds(email.utils.format_datetime(past), 2.0), 0.0)
+        self.assertEqual(_retry_after_seconds("not-a-date", 2.0), 2.0)
+        self.assertEqual(_retry_after_seconds(None, 2.0), 2.0)
 
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))

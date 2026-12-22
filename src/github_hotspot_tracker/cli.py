@@ -15,8 +15,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--days", type=int, default=7,
                         help="only repos created within N days (default 7)")
     parser.add_argument("--min-stars", type=int, default=50)
+    parser.add_argument("--max-stars", type=int, default=0,
+                        help="only repos with at most N stars "
+                             "(0 = no upper bound); pair with --min-stars "
+                             "to bracket a star range")
     parser.add_argument("--min-forks", type=int, default=0,
                         help="only repos with at least N forks (default 0)")
+    parser.add_argument("--max-forks", type=int, default=0,
+                        help="only repos with at most N forks "
+                             "(0 = no upper bound); pair with --min-forks "
+                             "to bracket a fork range")
     parser.add_argument("--language", default="")
     parser.add_argument("--topic", default="")
     parser.add_argument("--keyword", default="",
@@ -47,8 +55,10 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         query = build_query(days=args.days, min_stars=args.min_stars,
+                            max_stars=args.max_stars,
                             language=args.language, topic=args.topic,
-                            min_forks=args.min_forks, keyword=args.keyword,
+                            min_forks=args.min_forks, max_forks=args.max_forks,
+                            keyword=args.keyword,
                             exclude_archived=args.exclude_archived,
                             license=args.license,
                             exclude_forks=args.exclude_forks,

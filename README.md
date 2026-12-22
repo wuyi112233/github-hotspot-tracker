@@ -10,9 +10,10 @@ clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source dige
 
 - Queries the public GitHub Search API — no account required
   （使用 GitHub 公开搜索接口，无需账号）
-- Filter by creation window, minimum stars/forks, language, topic,
-  keyword, license, owner, recent push activity, archived and fork status
-  （按创建时间、最低星标/fork、语言、主题、关键词、许可证、作者/组织、近期推送过滤，可排除已归档仓库与 fork）
+- Filter by creation window, star range (`--min-stars`/`--max-stars`),
+  fork range (`--min-forks`/`--max-forks`), language, topic, keyword, license, owner, recent push
+  activity, archived and fork status
+  （按创建时间、星标区间、最低 fork、语言、主题、关键词、许可证、作者/组织、近期推送过滤，可排除已归档仓库与 fork）
 - Rank by `--sort stars|forks|updated` with `--order asc|desc`
   （可按星标 / fork / 最近更新排序，`asc` 可看刚过门槛的潜力项目）
 - Markdown table, JSON or CSV output, to stdout or a file
@@ -59,6 +60,14 @@ PYTHONPATH=src python3 -m github_hotspot_tracker \
 # Hidden gems: least-starred repos that still clear 50 stars
 PYTHONPATH=src python3 -m github_hotspot_tracker \
   --days 7 --min-stars 50 --order asc
+
+# Star range: rising but not yet huge (50-500 stars)
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 7 --min-stars 50 --max-stars 500
+
+# Fork range: some traction, not yet a big ecosystem (5-100 forks)
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 7 --min-forks 5 --max-forks 100
 
 # CSV for spreadsheets
 PYTHONPATH=src python3 -m github_hotspot_tracker --format csv --output hotspots.csv

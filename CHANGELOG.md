@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0 — 2026-12-22
+- Add `--max-forks` upper bound (`forks:<=N` in the search query,
+  0 = no bound, validated against `--min-forks`) so a run can bracket
+  a fork range, mirroring `--max-stars`.
+- Fix: a `Retry-After` header in HTTP-date form was ignored and the
+  full backoff waited instead; it is now parsed and honored.
+
+## 0.11.0 — 2026-12-21
+- Add `--max-stars` upper bound (`stars:<=N` in the search query,
+  0 = no bound, validated against `--min-stars`) so a run can bracket
+  a star range — rising projects that are not yet huge.
+- Fix: a fractional `Retry-After` header (e.g. `0.5`) was ignored and
+  the full backoff waited instead; it is now parsed as float seconds.
+
 ## 0.10.0 — 2026-12-20
 - Add `--order asc|desc` ranking direction (default `desc`); `asc`
   surfaces the least-starred repositories that still clear the

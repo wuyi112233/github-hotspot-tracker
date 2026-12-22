@@ -7,6 +7,7 @@ GITHUB_TOKEN environment variable raises the API rate limit.
 from __future__ import annotations
 
 import csv
+import email.utils
 import io
 import json
 import os
@@ -16,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 API_URL = "https://api.github.com/search/repositories"
 
@@ -48,6 +49,7 @@ def _qualifier(name: str, value: str) -> str:
 
 def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 topic: str = "", min_forks: int = 0, keyword: str = "",
+                max_stars: int = 0, max_forks: int = 0,
                 exclude_archived: bool = False, license: str = "",
                 exclude_forks: bool = False, owner: str = "",
                 active_days: int = 0,
@@ -57,8 +59,16 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError("days must be >= 1")
     if min_stars < 0:
         raise ValueError("min_stars must be >= 0")
+    if max_stars < 0:
+        raise ValueError("max_stars must be >= 0 (0 means no upper bound)")
+    if max_stars and max_stars < min_stars:
+        raise ValueError("max_stars must be >= min_stars")
     if min_forks < 0:
         raise ValueError("min_forks must be >= 0")
+    if max_forks < 0:
+        raise ValueError("max_forks must be >= 0 (0 means no upper bound)")
+    if max_forks and max_forks < min_forks:
+        raise ValueError("max_forks must be >= min_forks")
     if active_days < 0:
         raise ValueError("active_days must be >= 0")
     owner = owner.strip()
@@ -74,8 +84,12 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
     today = today or date.today()
     since = today - timedelta(days=days)
     parts = [f"created:>{since.isoformat()}", f"stars:>={min_stars}"]
+    if max_stars:
+        parts.append(f"stars:<={max_stars}")
     if min_forks:
         parts.append(f"forks:>={min_forks}")
+    if max_forks:
+        parts.append(f"forks:<={max_forks}")
     if language.strip():
         parts.append(_qualifier("language", language))
     if topic.strip():
@@ -149,6 +163,30 @@ class HotspotError(RuntimeError):
     """Raised when the GitHub API cannot be reached or rejects the query."""
 
 
+def _retry_after_seconds(wait, delay: float) -> float:
+    """Seconds to wait from a Retry-After header, else the backoff.
+
+    The header is either delay-seconds (fractional values such as "0.5"
+    are honored) or an HTTP-date; the date form used to fall through to
+    the full backoff even when it named a sooner retry time.
+    """
+    if not wait:
+        return delay
+    try:
+        return max(0.0, float(wait))
+    except ValueError:
+        pass
+    try:
+        when = email.utils.parsedate_to_datetime(wait)
+    except (TypeError, ValueError):
+        return delay
+    if when is None:
+        return delay
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
+
+
 def _get_json(request, retries: int = 3, sleep=time.sleep) -> dict:
     """GET JSON with backoff on rate limits (403/429) and 5xx errors.
 
@@ -163,7 +201,8 @@ def _get_json(request, retries: int = 3, sleep=time.sleep) -> dict:
         except urllib.error.HTTPError as exc:
             if exc.code in (403, 429) and attempt < retries:
                 wait = exc.headers.get("Retry-After") if exc.headers else None
-                sleep(float(wait) if wait and wait.isdigit() else delay)
+                wait_s = _retry_after_seconds(wait, delay)
+                sleep(wait_s)
                 delay *= 2
                 continue
             if exc.code >= 500 and attempt < retries:
