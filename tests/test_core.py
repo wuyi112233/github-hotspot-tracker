@@ -256,6 +256,28 @@ class TestCore(unittest.TestCase):
         self.assertEqual(_retry_after_seconds("not-a-date", 2.0), 2.0)
         self.assertEqual(_retry_after_seconds(None, 2.0), 2.0)
 
+
+    def test_build_query_exclude_topic(self):
+        q = build_query(days=7, min_stars=50, topic="ai",
+                        exclude_topic="Awesome-List",
+                        today=date(2026, 12, 23))
+        self.assertEqual(
+            q, "created:>2026-12-16 stars:>=50 topic:ai "
+               "-topic:awesome-list")
+        self.assertNotIn("-topic:", build_query(today=date(2026, 12, 23)))
+        for bad in ("awesome list", "-ai", 'x" OR stars:>0', "a" * 51):
+            with self.assertRaises(ValueError):
+                build_query(exclude_topic=bad)
+        with self.assertRaises(ValueError):
+            build_query(topic="ai", exclude_topic="AI")
+
+    def test_markdown_link_brackets_and_url_parens(self):
+        repos = parse_repos(SAMPLE)
+        repos[0].full_name = "octo/a[b]"
+        repos[0].html_url = "https://github.com/octo/a(b) c"
+        md = render_markdown(repos)
+        self.assertIn(r"[octo/a\[b\]](https://github.com/octo/a%28b%29%20c)", md)
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 — 2026-12-23
+- Add `--exclude-topic` filter (`-topic:<slug>` in the search query,
+  validated as a topic slug and rejected when it equals `--topic`)
+  to drop noise such as `awesome-list` from a brief.
+- Fix: escape `[`/`]` in the repository name and percent-encode
+  spaces/parentheses in its URL in the Markdown table; either could
+  terminate the link early and break the row.
+
 ## 0.12.0 — 2026-12-22
 - Add `--max-forks` upper bound (`forks:<=N` in the search query,
   0 = no bound, validated against `--min-forks`) so a run can bracket

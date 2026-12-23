@@ -52,7 +52,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 max_stars: int = 0, max_forks: int = 0,
                 exclude_archived: bool = False, license: str = "",
                 exclude_forks: bool = False, owner: str = "",
-                active_days: int = 0,
+                active_days: int = 0, exclude_topic: str = "",
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -81,6 +81,14 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError(
             "license must be a GitHub license slug such as 'mit' or "
             "'apache-2.0'")
+    exclude_topic = exclude_topic.strip().lower()
+    if exclude_topic and not re.fullmatch(
+            r"[a-z0-9][a-z0-9-]{0,49}", exclude_topic):
+        raise ValueError(
+            "exclude_topic must be a GitHub topic slug such as "
+            "'awesome-list'")
+    if exclude_topic and exclude_topic == topic.strip().lower():
+        raise ValueError("exclude_topic must differ from topic")
     today = today or date.today()
     since = today - timedelta(days=days)
     parts = [f"created:>{since.isoformat()}", f"stars:>={min_stars}"]
@@ -94,6 +102,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(_qualifier("language", language))
     if topic.strip():
         parts.append(_qualifier("topic", topic))
+    if exclude_topic:
+        parts.append(f"-topic:{exclude_topic}")
     if exclude_archived:
         parts.append("archived:false")
     if license:
@@ -232,11 +242,16 @@ def render_markdown(repos: list[Repo], title: str = "GitHub Hotspots") -> str:
     for repo in repos:
         # Escape pipes in every cell: an unescaped "|" in the name or
         # language would split the row into extra table columns.
-        name = repo.full_name.replace("|", "\\|")
+        # Brackets would end the link text early; parentheses or spaces
+        # in the URL would end the link destination early.
+        name = (repo.full_name.replace("|", "\\|")
+                .replace("[", "\\[").replace("]", "\\]"))
+        url = (repo.html_url.replace(" ", "%20")
+               .replace("(", "%28").replace(")", "%29"))
         lang = repo.language.replace("|", "\\|")
         desc = repo.description.replace("|", "\\|") or "-"
         lines.append(
-            f"| [{name}]({repo.html_url}) | {repo.stars} | "
+            f"| [{name}]({url}) | {repo.stars} | "
             f"{repo.forks} | {lang} | {repo.created_at} | {desc} |")
     return "\n".join(lines) + "\n"
 
