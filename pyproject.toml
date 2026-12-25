@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "github-hotspot-tracker"
-version = "0.13.0"
+version = "0.15.0"
 description = "Find fast-rising GitHub repositories and print a Markdown/JSON brief"
 readme = "README.md"
 requires-python = ">=3.10"

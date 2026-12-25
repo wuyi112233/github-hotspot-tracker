@@ -278,6 +278,51 @@ class TestCore(unittest.TestCase):
         md = render_markdown(repos)
         self.assertIn(r"[octo/a\[b\]](https://github.com/octo/a%28b%29%20c)", md)
 
+    def test_build_query_exclude_owner(self):
+        q = build_query(days=7, min_stars=50, owner="openai",
+                        exclude_owner="some-bot",
+                        today=date(2026, 12, 24))
+        self.assertEqual(
+            q, "created:>2026-12-17 stars:>=50 user:openai -user:some-bot")
+        self.assertNotIn("-user:", build_query(today=date(2026, 12, 24)))
+        for bad in ("-bot", "bot-", "some bot", 'x" OR stars:>0', "a" * 40):
+            with self.assertRaises(ValueError):
+                build_query(exclude_owner=bad)
+        with self.assertRaises(ValueError):
+            build_query(owner="OpenAI", exclude_owner="openai")
+
+    def test_keyword_boolean_operators_quoted(self):
+        # A bare AND/OR/NOT or parentheses are GitHub boolean syntax,
+        # not search text, unless quoted.
+        for kw in ("OR", "and", "NOT", "(agent)"):
+            self.assertTrue(build_query(
+                keyword=kw, today=date(2026, 12, 24)
+            ).endswith(f' "{kw}"'), kw)
+        self.assertTrue(build_query(
+            keyword="android", today=date(2026, 12, 24)
+        ).endswith(" android"))
+
+    def test_build_query_exclude_language(self):
+        q = build_query(days=7, min_stars=50, language="Go",
+                        exclude_language="Jupyter Notebook",
+                        today=date(2026, 12, 25))
+        self.assertEqual(
+            q, 'created:>2026-12-18 stars:>=50 language:Go '
+               '-language:"Jupyter Notebook"')
+        self.assertNotIn("-language:",
+                         build_query(today=date(2026, 12, 25)))
+        with self.assertRaises(ValueError):
+            build_query(language="Python", exclude_language="python")
+
+    def test_parse_repos_malformed_topics_and_counts(self):
+        repos = parse_repos({"items": [{
+            "full_name": "octo/x", "html_url": "https://example.com/x",
+            "description": "d", "stargazers_count": "many",
+            "forks_count": None, "language": "Python",
+            "created_at": "2026-12-25T00:00:00Z", "topics": "ai"}]})
+        self.assertEqual(repos[0].topics, ["ai"])
+        self.assertEqual((repos[0].stars, repos[0].forks), (0, 0))
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 

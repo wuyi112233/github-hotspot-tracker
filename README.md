@@ -12,7 +12,9 @@ clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source dige
   （使用 GitHub 公开搜索接口，无需账号）
 - Filter by creation window, star range (`--min-stars`/`--max-stars`),
   fork range (`--min-forks`/`--max-forks`), language, topic (include via `--topic`,
-  exclude noise via `--exclude-topic`), keyword, license, owner, recent push
+  exclude noise via `--exclude-topic`), keyword, license, owner
+  (include via `--owner`, exclude via `--exclude-owner`), language
+  exclusion via `--exclude-language`, recent push
   activity, archived and fork status
   （按创建时间、星标区间、最低 fork、语言、主题、关键词、许可证、作者/组织、近期推送过滤，可排除已归档仓库与 fork）
 - Rank by `--sort stars|forks|updated` with `--order asc|desc`
@@ -69,6 +71,14 @@ PYTHONPATH=src python3 -m github_hotspot_tracker \
 # Fork range: some traction, not yet a big ecosystem (5-100 forks)
 PYTHONPATH=src python3 -m github_hotspot_tracker \
   --days 7 --min-forks 5 --max-forks 100
+
+# Skip one noisy owner
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 7 --exclude-owner some-bot
+
+# Skip one dominant language
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 7 --exclude-language Python
 
 # Skip awesome-list noise
 PYTHONPATH=src python3 -m github_hotspot_tracker \

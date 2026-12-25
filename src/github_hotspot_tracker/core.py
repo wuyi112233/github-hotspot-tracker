@@ -53,6 +53,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 exclude_archived: bool = False, license: str = "",
                 exclude_forks: bool = False, owner: str = "",
                 active_days: int = 0, exclude_topic: str = "",
+                exclude_owner: str = "", exclude_language: str = "",
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -76,6 +77,17 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
             r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", owner):
         raise ValueError(
             "owner must be a GitHub username or organization name")
+    exclude_owner = exclude_owner.strip()
+    if exclude_owner and not re.fullmatch(
+            r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", exclude_owner):
+        raise ValueError(
+            "exclude_owner must be a GitHub username or organization name")
+    if exclude_owner and exclude_owner.lower() == owner.lower():
+        raise ValueError("exclude_owner must differ from owner")
+    exclude_language = " ".join(exclude_language.replace('"', " ").split())
+    if exclude_language and exclude_language.lower() == " ".join(
+            language.replace('"', " ").split()).lower():
+        raise ValueError("exclude_language must differ from language")
     license = license.strip().lower()
     if license and not re.fullmatch(r"[a-z0-9][a-z0-9.+-]*", license):
         raise ValueError(
@@ -100,6 +112,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(f"forks:<={max_forks}")
     if language.strip():
         parts.append(_qualifier("language", language))
+    if exclude_language:
+        parts.append("-" + _qualifier("language", exclude_language))
     if topic.strip():
         parts.append(_qualifier("topic", topic))
     if exclude_topic:
@@ -112,6 +126,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append("fork:false")
     if owner:
         parts.append(f"user:{owner}")
+    if exclude_owner:
+        parts.append(f"-user:{exclude_owner}")
     if active_days:
         pushed_since = today - timedelta(days=active_days)
         parts.append(f"pushed:>{pushed_since.isoformat()}")
@@ -119,27 +135,41 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
     if keyword:
         # Quote phrases, and anything GitHub would parse as syntax instead
         # of text: "stars:>0" would inject a qualifier, "-foo" would
-        # exclude matches rather than search for the term.
-        if " " in keyword or ":" in keyword or keyword.startswith("-"):
+        # exclude matches, and a bare AND/OR/NOT or parentheses would
+        # act as boolean grouping rather than search text.
+        if (" " in keyword or ":" in keyword or keyword.startswith("-")
+                or keyword.upper() in ("AND", "OR", "NOT")
+                or any(ch in keyword for ch in "()")):
             parts.append(f'"{keyword}"')
         else:
             parts.append(keyword)
     return " ".join(parts)
 
 
+def _as_count(value) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def parse_repos(payload: dict) -> list[Repo]:
     repos = []
     for item in payload.get("items", []):
+        topics = item.get("topics") or []
+        if isinstance(topics, str):
+            # A bare string used to explode into one topic per character.
+            topics = [topics]
         repos.append(Repo(
             full_name=item.get("full_name", ""),
             html_url=item.get("html_url", ""),
             # Collapse whitespace: raw newlines would break the Markdown table
             description=" ".join((item.get("description") or "").split()),
-            stars=int(item.get("stargazers_count") or 0),
-            forks=int(item.get("forks_count") or 0),
+            stars=_as_count(item.get("stargazers_count")),
+            forks=_as_count(item.get("forks_count")),
             language=item.get("language") or "-",
             created_at=(item.get("created_at") or "")[:10],
-            topics=list(item.get("topics") or []),
+            topics=[str(t) for t in topics],
         ))
     return repos
 

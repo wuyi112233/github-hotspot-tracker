@@ -40,6 +40,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exclude-topic", default="",
                         help="skip repos with this topic slug, "
                              "e.g. awesome-list")
+    parser.add_argument("--exclude-owner", default="",
+                        help="skip repos owned by this user or organization")
+    parser.add_argument("--exclude-language", default="",
+                        help="skip repos in this language, e.g. Python")
     parser.add_argument("--active-days", type=int, default=0,
                         help="only repos pushed to within N days (0 = off)")
     parser.add_argument("--limit", type=int, default=20,
@@ -67,7 +71,9 @@ def main(argv: list[str] | None = None) -> int:
                             exclude_forks=args.exclude_forks,
                             owner=args.owner,
                             active_days=args.active_days,
-                            exclude_topic=args.exclude_topic)
+                            exclude_topic=args.exclude_topic,
+                            exclude_owner=args.exclude_owner,
+                            exclude_language=args.exclude_language)
         repos = fetch_repos(query, limit=args.limit, sort=args.sort,
                             order=args.order)
     except ValueError as exc:

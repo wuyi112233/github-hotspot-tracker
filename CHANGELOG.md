@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.15.0 — 2026-12-25
+- Add `--exclude-language` filter (`-language:<name>` in the search
+  query, quoted when the name contains spaces such as
+  `Jupyter Notebook`, rejected when it equals `--language`) to drop
+  one dominant language from a brief.
+- Fix: a malformed API item whose `topics` is a bare string exploded
+  into one topic per character, and a non-numeric star/fork count
+  crashed parsing; both are now coerced safely.
+
+## 0.14.0 — 2026-12-24
+- Add `--exclude-owner` filter (`-user:<owner>` in the search query,
+  validated against GitHub username/organization rules and rejected
+  when it equals `--owner`) to drop one noisy user or organization
+  from a brief.
+- Fix: a keyword that is a bare boolean operator (`AND`/`OR`/`NOT`)
+  or contains parentheses was passed through unquoted and acted as
+  GitHub boolean grouping instead of search text; it is now quoted.
+
 ## 0.13.0 — 2026-12-23
 - Add `--exclude-topic` filter (`-topic:<slug>` in the search query,
   validated as a topic slug and rejected when it equals `--topic`)
