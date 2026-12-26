@@ -12,7 +12,8 @@ clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source dige
   （使用 GitHub 公开搜索接口，无需账号）
 - Filter by creation window, star range (`--min-stars`/`--max-stars`),
   fork range (`--min-forks`/`--max-forks`), language, topic (include via `--topic`,
-  exclude noise via `--exclude-topic`), keyword, license, owner
+  exclude noise via `--exclude-topic`), keyword, license (include via
+  `--license`, exclude via `--exclude-license`), owner
   (include via `--owner`, exclude via `--exclude-owner`), language
   exclusion via `--exclude-language`, recent push
   activity, archived and fork status
@@ -83,6 +84,10 @@ PYTHONPATH=src python3 -m github_hotspot_tracker \
 # Skip awesome-list noise
 PYTHONPATH=src python3 -m github_hotspot_tracker \
   --days 7 --exclude-topic awesome-list
+
+# Skip one license family (e.g. copyleft)
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 7 --exclude-license gpl-3.0
 
 # CSV for spreadsheets
 PYTHONPATH=src python3 -m github_hotspot_tracker --format csv --output hotspots.csv

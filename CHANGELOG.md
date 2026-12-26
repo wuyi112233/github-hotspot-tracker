@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0 — 2026-12-26
+- Add `--exclude-license` filter (`-license:<slug>` in the search
+  query, validated as a license slug and rejected when it equals
+  `--license`) to drop one license family, e.g. copyleft, from a brief.
+- Fix: a truncated or non-JSON API body, or a connection reset /
+  incomplete read mid-response, escaped as a raw traceback; both are
+  now retried with backoff and then reported as a one-line error.
+
 ## 0.15.0 — 2026-12-25
 - Add `--exclude-language` filter (`-language:<name>` in the search
   query, quoted when the name contains spaces such as

@@ -323,6 +323,50 @@ class TestCore(unittest.TestCase):
         self.assertEqual(repos[0].topics, ["ai"])
         self.assertEqual((repos[0].stars, repos[0].forks), (0, 0))
 
+    def test_build_query_exclude_license(self):
+        q = build_query(days=7, min_stars=50, license="mit",
+                        exclude_license="GPL-3.0",
+                        today=date(2026, 12, 26))
+        self.assertEqual(
+            q, "created:>2026-12-19 stars:>=50 license:mit "
+               "-license:gpl-3.0")
+        self.assertNotIn("-license:",
+                         build_query(today=date(2026, 12, 26)))
+        for bad in ("-mit", "mit license", 'x" OR stars:>0'):
+            with self.assertRaises(ValueError):
+                build_query(exclude_license=bad)
+        with self.assertRaises(ValueError):
+            build_query(license="MIT", exclude_license="mit")
+
+    def test_invalid_json_and_reset_are_friendly_errors(self):
+        import io as _io
+
+        class Resp(_io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        # Non-JSON body: retried, then HotspotError, not JSONDecodeError
+        waits = []
+        with mock.patch("urllib.request.urlopen",
+                        return_value=Resp(b"not json")):
+            with self.assertRaises(HotspotError):
+                _get_json(object(), retries=1, sleep=waits.append)
+        self.assertEqual(waits, [2.0])
+        # Connection reset mid-request: same treatment, no traceback
+        with mock.patch("urllib.request.urlopen",
+                        side_effect=ConnectionResetError("reset")):
+            with self.assertRaises(HotspotError):
+                _get_json(object(), retries=0, sleep=lambda _: None)
+        # A reset followed by a good response recovers
+        ok = Resp(json.dumps(SAMPLE).encode())
+        with mock.patch("urllib.request.urlopen",
+                        side_effect=[ConnectionResetError("reset"), ok]):
+            payload = _get_json(object(), sleep=lambda _: None)
+        self.assertEqual(payload["items"][0]["full_name"], "octo/example")
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 

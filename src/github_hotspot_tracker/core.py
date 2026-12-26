@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import email.utils
+import http.client
 import io
 import json
 import os
@@ -54,6 +55,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 exclude_forks: bool = False, owner: str = "",
                 active_days: int = 0, exclude_topic: str = "",
                 exclude_owner: str = "", exclude_language: str = "",
+                exclude_license: str = "",
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -93,6 +95,14 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError(
             "license must be a GitHub license slug such as 'mit' or "
             "'apache-2.0'")
+    exclude_license = exclude_license.strip().lower()
+    if exclude_license and not re.fullmatch(
+            r"[a-z0-9][a-z0-9.+-]*", exclude_license):
+        raise ValueError(
+            "exclude_license must be a GitHub license slug such as "
+            "'mit' or 'apache-2.0'")
+    if exclude_license and exclude_license == license:
+        raise ValueError("exclude_license must differ from license")
     exclude_topic = exclude_topic.strip().lower()
     if exclude_topic and not re.fullmatch(
             r"[a-z0-9][a-z0-9-]{0,49}", exclude_topic):
@@ -122,6 +132,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append("archived:false")
     if license:
         parts.append(f"license:{license}")
+    if exclude_license:
+        parts.append(f"-license:{exclude_license}")
     if exclude_forks:
         parts.append("fork:false")
     if owner:
@@ -259,6 +271,23 @@ def _get_json(request, retries: int = 3, sleep=time.sleep) -> dict:
                 delay *= 2
                 continue
             raise HotspotError(f"network error: {exc.reason}") from exc
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            # A truncated or non-JSON body (e.g. a proxy error page)
+            # used to escape as a raw traceback instead of HotspotError.
+            if attempt < retries:
+                sleep(delay)
+                delay *= 2
+                continue
+            raise HotspotError(
+                f"GitHub API returned invalid JSON: {exc}") from exc
+        except (OSError, http.client.HTTPException) as exc:
+            # Connection reset / timeout / incomplete read mid-response
+            # is not a URLError, so it used to escape as a traceback.
+            if attempt < retries:
+                sleep(delay)
+                delay *= 2
+                continue
+            raise HotspotError(f"network error: {exc}") from exc
     raise HotspotError("GitHub API request failed after retries")
 
 
