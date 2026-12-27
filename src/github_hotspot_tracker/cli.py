@@ -29,6 +29,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--topic", default="")
     parser.add_argument("--keyword", default="",
                         help="free-text term or phrase to match in name/description")
+    parser.add_argument("--exclude-keyword", default="",
+                        help="skip repos matching this term or phrase, "
+                             "e.g. tutorial")
     parser.add_argument("--exclude-archived", action="store_true",
                         help="skip archived repositories")
     parser.add_argument("--license", default="",
@@ -76,7 +79,8 @@ def main(argv: list[str] | None = None) -> int:
                             exclude_topic=args.exclude_topic,
                             exclude_owner=args.exclude_owner,
                             exclude_language=args.exclude_language,
-                            exclude_license=args.exclude_license)
+                            exclude_license=args.exclude_license,
+                            exclude_keyword=args.exclude_keyword)
         repos = fetch_repos(query, limit=args.limit, sort=args.sort,
                             order=args.order)
     except ValueError as exc:

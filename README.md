@@ -14,7 +14,8 @@ clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source dige
   fork range (`--min-forks`/`--max-forks`), language, topic (include via `--topic`,
   exclude noise via `--exclude-topic`), keyword, license (include via
   `--license`, exclude via `--exclude-license`), owner
-  (include via `--owner`, exclude via `--exclude-owner`), language
+  (include via `--owner`, exclude via `--exclude-owner`), keyword
+  (include via `--keyword`, exclude via `--exclude-keyword`), language
   exclusion via `--exclude-language`, recent push
   activity, archived and fork status
   （按创建时间、星标区间、最低 fork、语言、主题、关键词、许可证、作者/组织、近期推送过滤，可排除已归档仓库与 fork）
@@ -88,6 +89,10 @@ PYTHONPATH=src python3 -m github_hotspot_tracker \
 # Skip one license family (e.g. copyleft)
 PYTHONPATH=src python3 -m github_hotspot_tracker \
   --days 7 --exclude-license gpl-3.0
+
+# Agent projects, but not tutorials
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 7 --keyword agent --exclude-keyword tutorial
 
 # CSV for spreadsheets
 PYTHONPATH=src python3 -m github_hotspot_tracker --format csv --output hotspots.csv

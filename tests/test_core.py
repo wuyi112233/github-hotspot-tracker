@@ -367,6 +367,42 @@ class TestCore(unittest.TestCase):
             payload = _get_json(object(), sleep=lambda _: None)
         self.assertEqual(payload["items"][0]["full_name"], "octo/example")
 
+    def test_build_query_exclude_keyword(self):
+        q = build_query(days=7, min_stars=50, keyword="agent",
+                        exclude_keyword="tutorial",
+                        today=date(2026, 12, 27))
+        self.assertEqual(
+            q, "created:>2026-12-20 stars:>=50 agent -tutorial")
+        # Phrases / syntax-like values stay quoted after the minus
+        self.assertTrue(build_query(
+            exclude_keyword="getting started",
+            today=date(2026, 12, 27)).endswith(' -"getting started"'))
+        self.assertTrue(build_query(
+            exclude_keyword="stars:>0",
+            today=date(2026, 12, 27)).endswith(' -"stars:>0"'))
+        self.assertNotIn("-tutorial",
+                         build_query(today=date(2026, 12, 27)))
+        with self.assertRaises(ValueError):
+            build_query(keyword="Agent", exclude_keyword="agent")
+
+    def test_parse_repos_non_string_fields(self):
+        # Null/number text fields used to crash .split() or rendering;
+        # a non-list items / non-dict item crashed iteration too.
+        repos = parse_repos({"items": [
+            {"full_name": None, "html_url": 42, "description": 123,
+             "stargazers_count": 5, "forks_count": 1, "language": None,
+             "created_at": None, "topics": {"ai": True}},
+            "not-a-dict",
+        ]})
+        self.assertEqual(len(repos), 1)
+        self.assertEqual(repos[0].full_name, "")
+        self.assertEqual(repos[0].description, "123")
+        self.assertEqual(repos[0].language, "-")
+        self.assertEqual(repos[0].topics, [])
+        self.assertIn("123", render_markdown(repos))
+        self.assertEqual(parse_repos({"items": {"a": 1}}), [])
+        self.assertEqual(parse_repos([]), [])
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 

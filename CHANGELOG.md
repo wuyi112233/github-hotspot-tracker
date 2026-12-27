@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0 — 2026-12-27
+- Add `--exclude-keyword` filter (`-term` / `-"phrase"` in the search
+  query, quoting syntax-like values and rejected when it equals
+  `--keyword`) to drop noise such as tutorials from a brief.
+- Fix: a malformed API item with null/number text fields, a non-list
+  `items`, or a non-dict item crashed parsing/rendering; such values
+  are now coerced or skipped safely.
+
 ## 0.16.0 — 2026-12-26
 - Add `--exclude-license` filter (`-license:<slug>` in the search
   query, validated as a license slug and rejected when it equals

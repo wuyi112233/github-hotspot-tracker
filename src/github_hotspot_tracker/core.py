@@ -48,6 +48,21 @@ def _qualifier(name: str, value: str) -> str:
     return f"{name}:{value}"
 
 
+def _keyword_term(keyword: str) -> str:
+    """Render a free-text keyword, quoting syntax-like values.
+
+    Quote phrases, and anything GitHub would parse as syntax instead
+    of text: "stars:>0" would inject a qualifier, "-foo" would
+    exclude matches, and a bare AND/OR/NOT or parentheses would
+    act as boolean grouping rather than search text.
+    """
+    if (" " in keyword or ":" in keyword or keyword.startswith("-")
+            or keyword.upper() in ("AND", "OR", "NOT")
+            or any(ch in keyword for ch in "()")):
+        return f'"{keyword}"'
+    return keyword
+
+
 def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 topic: str = "", min_forks: int = 0, keyword: str = "",
                 max_stars: int = 0, max_forks: int = 0,
@@ -55,7 +70,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 exclude_forks: bool = False, owner: str = "",
                 active_days: int = 0, exclude_topic: str = "",
                 exclude_owner: str = "", exclude_language: str = "",
-                exclude_license: str = "",
+                exclude_license: str = "", exclude_keyword: str = "",
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -144,17 +159,13 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         pushed_since = today - timedelta(days=active_days)
         parts.append(f"pushed:>{pushed_since.isoformat()}")
     keyword = " ".join(keyword.replace('"', " ").split())
+    exclude_keyword = " ".join(exclude_keyword.replace('"', " ").split())
+    if exclude_keyword and exclude_keyword.lower() == keyword.lower():
+        raise ValueError("exclude_keyword must differ from keyword")
     if keyword:
-        # Quote phrases, and anything GitHub would parse as syntax instead
-        # of text: "stars:>0" would inject a qualifier, "-foo" would
-        # exclude matches, and a bare AND/OR/NOT or parentheses would
-        # act as boolean grouping rather than search text.
-        if (" " in keyword or ":" in keyword or keyword.startswith("-")
-                or keyword.upper() in ("AND", "OR", "NOT")
-                or any(ch in keyword for ch in "()")):
-            parts.append(f'"{keyword}"')
-        else:
-            parts.append(keyword)
+        parts.append(_keyword_term(keyword))
+    if exclude_keyword:
+        parts.append("-" + _keyword_term(exclude_keyword))
     return " ".join(parts)
 
 
@@ -165,22 +176,38 @@ def _as_count(value) -> int:
         return 0
 
 
+def _as_text(value, default: str = "") -> str:
+    if isinstance(value, str):
+        return value
+    if value is None:
+        return default
+    return str(value)
+
+
 def parse_repos(payload: dict) -> list[Repo]:
+    items = payload.get("items", []) if isinstance(payload, dict) else []
+    if not isinstance(items, list):
+        items = []
     repos = []
-    for item in payload.get("items", []):
+    for item in items:
+        if not isinstance(item, dict):
+            continue
         topics = item.get("topics") or []
         if isinstance(topics, str):
             # A bare string used to explode into one topic per character.
             topics = [topics]
+        elif not isinstance(topics, (list, tuple)):
+            topics = []
         repos.append(Repo(
-            full_name=item.get("full_name", ""),
-            html_url=item.get("html_url", ""),
-            # Collapse whitespace: raw newlines would break the Markdown table
-            description=" ".join((item.get("description") or "").split()),
+            full_name=_as_text(item.get("full_name")),
+            html_url=_as_text(item.get("html_url")),
+            # Collapse whitespace: raw newlines would break the Markdown table.
+            # Non-string values (null/number) used to crash .split()/render.
+            description=" ".join(_as_text(item.get("description")).split()),
             stars=_as_count(item.get("stargazers_count")),
             forks=_as_count(item.get("forks_count")),
-            language=item.get("language") or "-",
-            created_at=(item.get("created_at") or "")[:10],
+            language=_as_text(item.get("language"), "-") or "-",
+            created_at=_as_text(item.get("created_at"))[:10],
             topics=[str(t) for t in topics],
         ))
     return repos
