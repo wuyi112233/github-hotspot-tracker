@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0 — 2026-12-28
+- Add `--good-first-issues N` filter (`good-first-issues:>=N` in the
+  search query, 0 = off) to surface beginner-friendly projects with
+  issues a new contributor can pick up.
+- Fix: a newline in the repository name or language split the
+  Markdown table row across lines (and a newline in the URL broke
+  the link); whitespace is now collapsed / percent-encoded.
+
 ## 0.17.0 — 2026-12-27
 - Add `--exclude-keyword` filter (`-term` / `-"phrase"` in the search
   query, quoting syntax-like values and rejected when it equals

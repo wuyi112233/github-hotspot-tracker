@@ -49,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="skip repos in this language, e.g. Python")
     parser.add_argument("--exclude-license", default="",
                         help="skip repos with this license slug, e.g. gpl-3.0")
+    parser.add_argument("--good-first-issues", type=int, default=0,
+                        help="only repos with at least N issues labeled "
+                             "good first issue (0 = off); handy for "
+                             "finding beginner-friendly projects")
     parser.add_argument("--active-days", type=int, default=0,
                         help="only repos pushed to within N days (0 = off)")
     parser.add_argument("--limit", type=int, default=20,
@@ -80,7 +84,8 @@ def main(argv: list[str] | None = None) -> int:
                             exclude_owner=args.exclude_owner,
                             exclude_language=args.exclude_language,
                             exclude_license=args.exclude_license,
-                            exclude_keyword=args.exclude_keyword)
+                            exclude_keyword=args.exclude_keyword,
+                            good_first_issues=args.good_first_issues)
         repos = fetch_repos(query, limit=args.limit, sort=args.sort,
                             order=args.order)
     except ValueError as exc:

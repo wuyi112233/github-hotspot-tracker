@@ -403,6 +403,28 @@ class TestCore(unittest.TestCase):
         self.assertEqual(parse_repos({"items": {"a": 1}}), [])
         self.assertEqual(parse_repos([]), [])
 
+    def test_build_query_good_first_issues(self):
+        q = build_query(days=7, min_stars=50, good_first_issues=3,
+                        today=date(2026, 12, 28))
+        self.assertEqual(
+            q, "created:>2026-12-21 stars:>=50 good-first-issues:>=3")
+        self.assertNotIn("good-first-issues:",
+                         build_query(today=date(2026, 12, 28)))
+        with self.assertRaises(ValueError):
+            build_query(good_first_issues=-1)
+
+    def test_markdown_newlines_in_name_and_language(self):
+        # A newline in the name/language used to split the table row
+        # across lines; a newline in the URL broke the link too.
+        repos = parse_repos(SAMPLE)
+        repos[0].full_name = "octo/a\nb"
+        repos[0].language = "Py\nthon"
+        repos[0].html_url = "https://github.com/octo/a\nb"
+        md = render_markdown(repos)
+        self.assertEqual(len(md.strip().splitlines()), 5)
+        self.assertIn("[octo/a b](https://github.com/octo/a%0Ab)", md)
+        self.assertIn("Py thon", md)
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 

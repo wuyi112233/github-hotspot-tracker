@@ -16,7 +16,8 @@ clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source dige
   `--license`, exclude via `--exclude-license`), owner
   (include via `--owner`, exclude via `--exclude-owner`), keyword
   (include via `--keyword`, exclude via `--exclude-keyword`), language
-  exclusion via `--exclude-language`, recent push
+  exclusion via `--exclude-language`, beginner-friendly issues
+  (`--good-first-issues`), recent push
   activity, archived and fork status
   （按创建时间、星标区间、最低 fork、语言、主题、关键词、许可证、作者/组织、近期推送过滤，可排除已归档仓库与 fork）
 - Rank by `--sort stars|forks|updated` with `--order asc|desc`
@@ -93,6 +94,10 @@ PYTHONPATH=src python3 -m github_hotspot_tracker \
 # Agent projects, but not tutorials
 PYTHONPATH=src python3 -m github_hotspot_tracker \
   --days 7 --keyword agent --exclude-keyword tutorial
+
+# Beginner-friendly: at least 3 good first issues open
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 30 --good-first-issues 3
 
 # CSV for spreadsheets
 PYTHONPATH=src python3 -m github_hotspot_tracker --format csv --output hotspots.csv

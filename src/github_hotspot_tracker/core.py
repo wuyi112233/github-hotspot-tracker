@@ -71,6 +71,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 active_days: int = 0, exclude_topic: str = "",
                 exclude_owner: str = "", exclude_language: str = "",
                 exclude_license: str = "", exclude_keyword: str = "",
+                good_first_issues: int = 0,
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -89,6 +90,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError("max_forks must be >= min_forks")
     if active_days < 0:
         raise ValueError("active_days must be >= 0")
+    if good_first_issues < 0:
+        raise ValueError("good_first_issues must be >= 0")
     owner = owner.strip()
     if owner and not re.fullmatch(
             r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", owner):
@@ -155,6 +158,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(f"user:{owner}")
     if exclude_owner:
         parts.append(f"-user:{exclude_owner}")
+    if good_first_issues:
+        parts.append(f"good-first-issues:>={good_first_issues}")
     if active_days:
         pushed_since = today - timedelta(days=active_days)
         parts.append(f"pushed:>{pushed_since.isoformat()}")
@@ -330,11 +335,14 @@ def render_markdown(repos: list[Repo], title: str = "GitHub Hotspots") -> str:
         # language would split the row into extra table columns.
         # Brackets would end the link text early; parentheses or spaces
         # in the URL would end the link destination early.
-        name = (repo.full_name.replace("|", "\\|")
+        # Collapse whitespace too: a newline in the name/language
+        # would split the table row across lines.
+        name = (" ".join(repo.full_name.split()).replace("|", "\\|")
                 .replace("[", "\\[").replace("]", "\\]"))
         url = (repo.html_url.replace(" ", "%20")
-               .replace("(", "%28").replace(")", "%29"))
-        lang = repo.language.replace("|", "\\|")
+               .replace("(", "%28").replace(")", "%29")
+               .replace("\n", "%0A").replace("\r", "%0D"))
+        lang = " ".join(repo.language.split()).replace("|", "\\|")
         desc = repo.description.replace("|", "\\|") or "-"
         lines.append(
             f"| [{name}]({url}) | {repo.stars} | "
