@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0 — 2026-12-29
+- Add `--help-wanted-issues N` filter (`help-wanted-issues:>=N` in the
+  search query, 0 = off) to surface projects actively asking for
+  contributors, complementing `--good-first-issues`.
+- Fix: the Markdown Created cell was the one cell left unescaped, so a
+  pipe or newline in it split the table row, and a pipe in the URL
+  added a column; both are now escaped / percent-encoded.
+
 ## 0.18.0 — 2026-12-28
 - Add `--good-first-issues N` filter (`good-first-issues:>=N` in the
   search query, 0 = off) to surface beginner-friendly projects with

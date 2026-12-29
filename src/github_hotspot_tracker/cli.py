@@ -53,6 +53,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="only repos with at least N issues labeled "
                              "good first issue (0 = off); handy for "
                              "finding beginner-friendly projects")
+    parser.add_argument("--help-wanted-issues", type=int, default=0,
+                        help="only repos with at least N issues labeled "
+                             "help wanted (0 = off); handy for finding "
+                             "projects actively asking for contributors")
     parser.add_argument("--active-days", type=int, default=0,
                         help="only repos pushed to within N days (0 = off)")
     parser.add_argument("--limit", type=int, default=20,
@@ -85,7 +89,8 @@ def main(argv: list[str] | None = None) -> int:
                             exclude_language=args.exclude_language,
                             exclude_license=args.exclude_license,
                             exclude_keyword=args.exclude_keyword,
-                            good_first_issues=args.good_first_issues)
+                            good_first_issues=args.good_first_issues,
+                            help_wanted_issues=args.help_wanted_issues)
         repos = fetch_repos(query, limit=args.limit, sort=args.sort,
                             order=args.order)
     except ValueError as exc:

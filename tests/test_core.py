@@ -425,6 +425,27 @@ class TestCore(unittest.TestCase):
         self.assertIn("[octo/a b](https://github.com/octo/a%0Ab)", md)
         self.assertIn("Py thon", md)
 
+    def test_build_query_help_wanted_issues(self):
+        q = build_query(days=7, min_stars=50, help_wanted_issues=2,
+                        today=date(2026, 12, 29))
+        self.assertEqual(
+            q, "created:>2026-12-22 stars:>=50 help-wanted-issues:>=2")
+        self.assertNotIn("help-wanted-issues:",
+                         build_query(today=date(2026, 12, 29)))
+        with self.assertRaises(ValueError):
+            build_query(help_wanted_issues=-1)
+
+    def test_markdown_created_cell_and_url_pipe_escaped(self):
+        # The Created cell was left unescaped: a pipe/newline in it
+        # split the row, and a pipe in the URL added a table column.
+        repos = parse_repos(SAMPLE)
+        repos[0].created_at = "2026-12-01|evil\nnext"
+        repos[0].html_url = "https://github.com/octo/a|b"
+        md = render_markdown(repos)
+        self.assertEqual(len(md.strip().splitlines()), 5)
+        self.assertIn("2026-12-01\\|evil next", md)
+        self.assertIn("(https://github.com/octo/a%7Cb)", md)
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 
