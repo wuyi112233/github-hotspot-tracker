@@ -17,7 +17,8 @@ clean Markdown, JSON or CSV brief — useful for a daily/weekly open-source dige
   (include via `--owner`, exclude via `--exclude-owner`), keyword
   (include via `--keyword`, exclude via `--exclude-keyword`), language
   exclusion via `--exclude-language`, beginner-friendly issues
-  (`--good-first-issues`/`--help-wanted-issues`), recent push
+  (`--good-first-issues`/`--help-wanted-issues`), repository size
+  range in KB (`--min-size-kb`/`--max-size-kb`), recent push
   activity, archived and fork status
   （按创建时间、星标区间、最低 fork、语言、主题、关键词、许可证、作者/组织、近期推送过滤，可排除已归档仓库与 fork）
 - Rank by `--sort stars|forks|updated` with `--order asc|desc`
@@ -102,6 +103,10 @@ PYTHONPATH=src python3 -m github_hotspot_tracker \
 # Projects actively asking for help: at least 2 help-wanted issues
 PYTHONPATH=src python3 -m github_hotspot_tracker \
   --days 30 --help-wanted-issues 2
+
+# Skip empty placeholders and huge monorepos (100 KB - 10 MB)
+PYTHONPATH=src python3 -m github_hotspot_tracker \
+  --days 7 --min-size-kb 100 --max-size-kb 10240
 
 # CSV for spreadsheets
 PYTHONPATH=src python3 -m github_hotspot_tracker --format csv --output hotspots.csv

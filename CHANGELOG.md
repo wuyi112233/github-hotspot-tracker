@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.0 — 2026-12-30
+- Add `--min-size-kb` / `--max-size-kb` size range (`size:>=N` /
+  `size:<=N` in the search query, 0 = off) to skip empty placeholder
+  repos and huge monorepos that are slow to clone and review.
+- Fix: an absurd `--days` / `--active-days` window (e.g. 1000000000)
+  crashed with a raw `OverflowError` traceback from `timedelta`; both
+  are now validated (<= 36500) and reported as a friendly error.
+
 ## 0.19.0 — 2026-12-29
 - Add `--help-wanted-issues N` filter (`help-wanted-issues:>=N` in the
   search query, 0 = off) to surface projects actively asking for

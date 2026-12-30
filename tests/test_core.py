@@ -446,6 +446,25 @@ class TestCore(unittest.TestCase):
         self.assertIn("2026-12-01\\|evil next", md)
         self.assertIn("(https://github.com/octo/a%7Cb)", md)
 
+    def test_build_query_size_range(self):
+        q = build_query(days=7, min_stars=50, min_size_kb=100,
+                        max_size_kb=10240, today=date(2026, 12, 30))
+        self.assertEqual(
+            q, "created:>2026-12-23 stars:>=50 size:>=100 size:<=10240")
+        self.assertNotIn("size:", build_query(today=date(2026, 12, 30)))
+        with self.assertRaises(ValueError):
+            build_query(min_size_kb=-1)
+        with self.assertRaises(ValueError):
+            build_query(min_size_kb=100, max_size_kb=50)
+
+    def test_huge_window_is_friendly_error(self):
+        # --days 1000000000 used to escape as a raw OverflowError
+        # traceback from timedelta instead of a validation error.
+        with self.assertRaises(ValueError):
+            build_query(days=1000000000)
+        with self.assertRaises(ValueError):
+            build_query(active_days=1000000000)
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 

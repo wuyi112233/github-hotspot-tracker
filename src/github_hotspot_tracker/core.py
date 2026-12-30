@@ -72,10 +72,16 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 exclude_owner: str = "", exclude_language: str = "",
                 exclude_license: str = "", exclude_keyword: str = "",
                 good_first_issues: int = 0, help_wanted_issues: int = 0,
+                min_size_kb: int = 0, max_size_kb: int = 0,
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
         raise ValueError("days must be >= 1")
+    # An absurd window (e.g. --days 1000000000) used to crash with a
+    # raw OverflowError from timedelta instead of a friendly error;
+    # 100 years already covers all of GitHub history many times over.
+    if days > 36500:
+        raise ValueError("days must be <= 36500")
     if min_stars < 0:
         raise ValueError("min_stars must be >= 0")
     if max_stars < 0:
@@ -90,6 +96,14 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError("max_forks must be >= min_forks")
     if active_days < 0:
         raise ValueError("active_days must be >= 0")
+    if active_days > 36500:
+        raise ValueError("active_days must be <= 36500")
+    if min_size_kb < 0:
+        raise ValueError("min_size_kb must be >= 0")
+    if max_size_kb < 0:
+        raise ValueError("max_size_kb must be >= 0 (0 means no upper bound)")
+    if max_size_kb and max_size_kb < min_size_kb:
+        raise ValueError("max_size_kb must be >= min_size_kb")
     if good_first_issues < 0:
         raise ValueError("good_first_issues must be >= 0")
     if help_wanted_issues < 0:
@@ -164,6 +178,10 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(f"good-first-issues:>={good_first_issues}")
     if help_wanted_issues:
         parts.append(f"help-wanted-issues:>={help_wanted_issues}")
+    if min_size_kb:
+        parts.append(f"size:>={min_size_kb}")
+    if max_size_kb:
+        parts.append(f"size:<={max_size_kb}")
     if active_days:
         pushed_since = today - timedelta(days=active_days)
         parts.append(f"pushed:>{pushed_since.isoformat()}")

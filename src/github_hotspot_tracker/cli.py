@@ -57,6 +57,14 @@ def main(argv: list[str] | None = None) -> int:
                         help="only repos with at least N issues labeled "
                              "help wanted (0 = off); handy for finding "
                              "projects actively asking for contributors")
+    parser.add_argument("--min-size-kb", type=int, default=0,
+                        help="only repos at least N KB in size "
+                             "(default 0); skips empty placeholder repos")
+    parser.add_argument("--max-size-kb", type=int, default=0,
+                        help="only repos at most N KB in size "
+                             "(0 = no upper bound); pair with "
+                             "--min-size-kb to bracket a size range, "
+                             "e.g. skip huge monorepos")
     parser.add_argument("--active-days", type=int, default=0,
                         help="only repos pushed to within N days (0 = off)")
     parser.add_argument("--limit", type=int, default=20,
@@ -90,7 +98,9 @@ def main(argv: list[str] | None = None) -> int:
                             exclude_license=args.exclude_license,
                             exclude_keyword=args.exclude_keyword,
                             good_first_issues=args.good_first_issues,
-                            help_wanted_issues=args.help_wanted_issues)
+                            help_wanted_issues=args.help_wanted_issues,
+                            min_size_kb=args.min_size_kb,
+                            max_size_kb=args.max_size_kb)
         repos = fetch_repos(query, limit=args.limit, sort=args.sort,
                             order=args.order)
     except ValueError as exc:
