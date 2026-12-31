@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.21.0 — 2026-12-31
+- Add `--min-topics N` filter (`topics:>=N` in the search query,
+  0 = off) to surface well-tagged projects that are easier to
+  classify in a brief.
+- Fix: the CSV url and created cells were the ones left without the
+  formula-injection guard, so a value starting with `=`/`+`/`-`/`@`
+  would run as a formula when opened in a spreadsheet; both are now
+  neutralized like the other text cells.
+
 ## 0.20.0 — 2026-12-30
 - Add `--min-size-kb` / `--max-size-kb` size range (`size:>=N` /
   `size:<=N` in the search query, 0 = off) to skip empty placeholder

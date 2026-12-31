@@ -73,6 +73,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 exclude_license: str = "", exclude_keyword: str = "",
                 good_first_issues: int = 0, help_wanted_issues: int = 0,
                 min_size_kb: int = 0, max_size_kb: int = 0,
+                min_topics: int = 0,
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -108,6 +109,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError("good_first_issues must be >= 0")
     if help_wanted_issues < 0:
         raise ValueError("help_wanted_issues must be >= 0")
+    if min_topics < 0:
+        raise ValueError("min_topics must be >= 0")
     owner = owner.strip()
     if owner and not re.fullmatch(
             r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", owner):
@@ -182,6 +185,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(f"size:>={min_size_kb}")
     if max_size_kb:
         parts.append(f"size:<={max_size_kb}")
+    if min_topics:
+        parts.append(f"topics:>={min_topics}")
     if active_days:
         pushed_since = today - timedelta(days=active_days)
         parts.append(f"pushed:>{pushed_since.isoformat()}")
@@ -401,8 +406,12 @@ def render_csv(repos: list[Repo]) -> str:
     writer.writerow(["repository", "url", "stars", "forks", "language",
                      "created", "topics", "description"])
     for repo in repos:
-        writer.writerow([_csv_safe(repo.full_name), repo.html_url,
+        # The url/created cells were the ones left unguarded: a value
+        # starting with =/+/-/@ would run as a formula in a spreadsheet.
+        writer.writerow([_csv_safe(repo.full_name),
+                         _csv_safe(repo.html_url),
                          repo.stars, repo.forks, _csv_safe(repo.language),
-                         repo.created_at, _csv_safe(";".join(repo.topics)),
+                         _csv_safe(repo.created_at),
+                         _csv_safe(";".join(repo.topics)),
                          _csv_safe(repo.description)])
     return buf.getvalue()

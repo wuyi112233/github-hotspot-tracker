@@ -465,6 +465,25 @@ class TestCore(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_query(active_days=1000000000)
 
+    def test_build_query_min_topics(self):
+        q = build_query(days=7, min_stars=50, min_topics=3,
+                        today=date(2026, 12, 31))
+        self.assertEqual(
+            q, "created:>2026-12-24 stars:>=50 topics:>=3")
+        self.assertNotIn("topics:", build_query(today=date(2026, 12, 31)))
+        with self.assertRaises(ValueError):
+            build_query(min_topics=-1)
+
+    def test_csv_url_and_created_formula_injection_neutralized(self):
+        # The url/created cells used to skip the _csv_safe guard.
+        repos = parse_repos(SAMPLE)
+        repos[0].html_url = "=HYPERLINK(evil)"
+        repos[0].created_at = "@SUM(1+1)"
+        out = render_csv(repos)
+        self.assertIn("'=HYPERLINK(evil)", out)
+        self.assertIn("'@SUM(1+1)", out)
+        self.assertNotIn(",=HYPERLINK", out)
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 
