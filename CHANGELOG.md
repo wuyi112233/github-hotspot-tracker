@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.0 — 2027-01-02
+- Add `--min-issues N` filter (`issues:>=N` in the search query,
+  0 = off) to surface projects with active discussion, not just
+  stars.
+- Fix: `--language` / `--exclude-language` were the filters left
+  unvalidated, so a value with a colon (e.g. `python:stars:>0`)
+  passed through as extra search syntax instead of a language
+  name; both are now validated (real names such as `C++`, `C#`
+  and `Jupyter Notebook` still work).
+
 ## 0.22.0 — 2027-01-01
 - Add `--max-topics` upper bound (`topics:<=N` in the search query,
   0 = no upper bound, validated against `--min-topics`) to bracket a

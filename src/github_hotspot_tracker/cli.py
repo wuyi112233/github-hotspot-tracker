@@ -74,6 +74,10 @@ def main(argv: list[str] | None = None) -> int:
                              "(0 = no upper bound); pair with "
                              "--min-topics to bracket a topic range, "
                              "e.g. skip tag-stuffed repos")
+    parser.add_argument("--min-issues", type=int, default=0,
+                        help="only repos with at least N open issues "
+                             "(0 = off); surfaces projects with active "
+                             "discussion, not just stars")
     parser.add_argument("--active-days", type=int, default=0,
                         help="only repos pushed to within N days (0 = off)")
     parser.add_argument("--limit", type=int, default=20,
@@ -111,7 +115,8 @@ def main(argv: list[str] | None = None) -> int:
                             min_size_kb=args.min_size_kb,
                             max_size_kb=args.max_size_kb,
                             min_topics=args.min_topics,
-                            max_topics=args.max_topics)
+                            max_topics=args.max_topics,
+                            min_issues=args.min_issues)
         repos = fetch_repos(query, limit=args.limit, sort=args.sort,
                             order=args.order)
     except ValueError as exc:

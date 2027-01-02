@@ -505,6 +505,28 @@ class TestCore(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_query(topic=bad)
 
+    def test_build_query_min_issues(self):
+        q = build_query(days=7, min_stars=50, min_issues=5,
+                        today=date(2027, 1, 2))
+        self.assertEqual(
+            q, "created:>2026-12-26 stars:>=50 issues:>=5")
+        self.assertNotIn("issues:>=",
+                         build_query(today=date(2027, 1, 2)))
+        with self.assertRaises(ValueError):
+            build_query(min_issues=-1)
+
+    def test_language_name_validated(self):
+        # --language / --exclude-language used to pass a colon
+        # through as extra search syntax instead of a language name.
+        for good in ("Python", "C++", "C#", "Jupyter Notebook"):
+            self.assertIn("language:", build_query(
+                language=good, today=date(2027, 1, 2)))
+        for bad in ("python:stars:>0", "-python", "py/thons"):
+            with self.assertRaises(ValueError):
+                build_query(language=bad)
+            with self.assertRaises(ValueError):
+                build_query(exclude_language=bad)
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 

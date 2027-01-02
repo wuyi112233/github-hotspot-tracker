@@ -74,6 +74,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 good_first_issues: int = 0, help_wanted_issues: int = 0,
                 min_size_kb: int = 0, max_size_kb: int = 0,
                 min_topics: int = 0, max_topics: int = 0,
+                min_issues: int = 0,
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -115,6 +116,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError("max_topics must be >= 0 (0 means no upper bound)")
     if max_topics and max_topics < min_topics:
         raise ValueError("max_topics must be >= min_topics")
+    if min_issues < 0:
+        raise ValueError("min_issues must be >= 0")
     # --topic was the one slug filter left unvalidated (unlike
     # --exclude-topic): a value with spaces or a colon was quoted /
     # passed through as search syntax and silently matched nothing.
@@ -135,9 +138,24 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
             "exclude_owner must be a GitHub username or organization name")
     if exclude_owner and exclude_owner.lower() == owner.lower():
         raise ValueError("exclude_owner must differ from owner")
+    # --language / --exclude-language were the filters left
+    # unvalidated: a colon (e.g. "python:stars:>0") passed through
+    # as extra search syntax instead of a language name. Real
+    # language names are letters/digits plus + # . - and spaces
+    # (C++, C#, Objective-C, Jupyter Notebook).
+    language = " ".join(language.replace('"', " ").split())
+    if language and not re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9+#. -]*", language):
+        raise ValueError(
+            "language must be a GitHub language name such as "
+            "'Python' or 'Jupyter Notebook'")
     exclude_language = " ".join(exclude_language.replace('"', " ").split())
-    if exclude_language and exclude_language.lower() == " ".join(
-            language.replace('"', " ").split()).lower():
+    if exclude_language and not re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9+#. -]*", exclude_language):
+        raise ValueError(
+            "exclude_language must be a GitHub language name such as "
+            "'Python' or 'Jupyter Notebook'")
+    if exclude_language and exclude_language.lower() == language.lower():
         raise ValueError("exclude_language must differ from language")
     license = license.strip().lower()
     if license and not re.fullmatch(r"[a-z0-9][a-z0-9.+-]*", license):
@@ -169,7 +187,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(f"forks:>={min_forks}")
     if max_forks:
         parts.append(f"forks:<={max_forks}")
-    if language.strip():
+    if language:
         parts.append(_qualifier("language", language))
     if exclude_language:
         parts.append("-" + _qualifier("language", exclude_language))
@@ -201,6 +219,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(f"topics:>={min_topics}")
     if max_topics:
         parts.append(f"topics:<={max_topics}")
+    if min_issues:
+        parts.append(f"issues:>={min_issues}")
     if active_days:
         pushed_since = today - timedelta(days=active_days)
         parts.append(f"pushed:>{pushed_since.isoformat()}")
