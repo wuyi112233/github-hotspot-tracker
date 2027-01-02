@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.22.0 — 2027-01-01
+- Add `--max-topics` upper bound (`topics:<=N` in the search query,
+  0 = no upper bound, validated against `--min-topics`) to bracket a
+  topic-count range and skip tag-stuffed repositories.
+- Fix: `--topic` was the one slug filter left unvalidated, so a value
+  with spaces or a colon (e.g. `machine learning`) was quoted or
+  passed through as search syntax and silently matched nothing; it is
+  now validated and lowercased like `--exclude-topic`.
+
 ## 0.21.0 — 2026-12-31
 - Add `--min-topics N` filter (`topics:>=N` in the search query,
   0 = off) to surface well-tagged projects that are easier to

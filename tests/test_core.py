@@ -484,6 +484,27 @@ class TestCore(unittest.TestCase):
         self.assertIn("'@SUM(1+1)", out)
         self.assertNotIn(",=HYPERLINK", out)
 
+    def test_build_query_max_topics(self):
+        q = build_query(days=7, min_stars=50, min_topics=2,
+                        max_topics=10, today=date(2027, 1, 1))
+        self.assertEqual(
+            q, "created:>2026-12-25 stars:>=50 topics:>=2 topics:<=10")
+        self.assertNotIn("topics:<=", build_query(today=date(2027, 1, 1)))
+        with self.assertRaises(ValueError):
+            build_query(max_topics=-1)
+        with self.assertRaises(ValueError):
+            build_query(min_topics=5, max_topics=3)
+
+    def test_topic_slug_validated(self):
+        # --topic used to accept spaces/colons and build a query that
+        # silently matched nothing, unlike --exclude-topic.
+        q = build_query(topic=" Machine-Learning ",
+                        today=date(2027, 1, 1))
+        self.assertIn("topic:machine-learning", q)
+        for bad in ("machine learning", "ai:evil", "-ai", "ai_agent"):
+            with self.assertRaises(ValueError):
+                build_query(topic=bad)
+
     def test_empty(self):
         self.assertIn("No repositories", render_markdown([]))
 

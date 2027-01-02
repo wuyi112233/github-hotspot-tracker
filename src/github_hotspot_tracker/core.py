@@ -73,7 +73,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
                 exclude_license: str = "", exclude_keyword: str = "",
                 good_first_issues: int = 0, help_wanted_issues: int = 0,
                 min_size_kb: int = 0, max_size_kb: int = 0,
-                min_topics: int = 0,
+                min_topics: int = 0, max_topics: int = 0,
                 today: date | None = None) -> str:
     """Build a GitHub search query for recently created, starred repos."""
     if days < 1:
@@ -111,6 +111,18 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError("help_wanted_issues must be >= 0")
     if min_topics < 0:
         raise ValueError("min_topics must be >= 0")
+    if max_topics < 0:
+        raise ValueError("max_topics must be >= 0 (0 means no upper bound)")
+    if max_topics and max_topics < min_topics:
+        raise ValueError("max_topics must be >= min_topics")
+    # --topic was the one slug filter left unvalidated (unlike
+    # --exclude-topic): a value with spaces or a colon was quoted /
+    # passed through as search syntax and silently matched nothing.
+    topic = topic.strip().lower()
+    if topic and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,49}", topic):
+        raise ValueError(
+            "topic must be a GitHub topic slug such as 'ai' or "
+            "'machine-learning'")
     owner = owner.strip()
     if owner and not re.fullmatch(
             r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", owner):
@@ -146,7 +158,7 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         raise ValueError(
             "exclude_topic must be a GitHub topic slug such as "
             "'awesome-list'")
-    if exclude_topic and exclude_topic == topic.strip().lower():
+    if exclude_topic and exclude_topic == topic:
         raise ValueError("exclude_topic must differ from topic")
     today = today or date.today()
     since = today - timedelta(days=days)
@@ -161,8 +173,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(_qualifier("language", language))
     if exclude_language:
         parts.append("-" + _qualifier("language", exclude_language))
-    if topic.strip():
-        parts.append(_qualifier("topic", topic))
+    if topic:
+        parts.append(f"topic:{topic}")
     if exclude_topic:
         parts.append(f"-topic:{exclude_topic}")
     if exclude_archived:
@@ -187,6 +199,8 @@ def build_query(days: int = 7, min_stars: int = 50, language: str = "",
         parts.append(f"size:<={max_size_kb}")
     if min_topics:
         parts.append(f"topics:>={min_topics}")
+    if max_topics:
+        parts.append(f"topics:<={max_topics}")
     if active_days:
         pushed_since = today - timedelta(days=active_days)
         parts.append(f"pushed:>{pushed_since.isoformat()}")
